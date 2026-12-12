@@ -612,7 +612,7 @@
       freeSwash.set(E.inOutCubic(prog(t, T.swash2, T.swash2 + 0.34)) * (t < T.freeOut + 0.1 ? 1 : 0));
       noCard.words.forEach((w, i) => wordState(w, t, T.noCard + i * 0.05, T.freeOut + 0.05));
       wordmark.words.forEach((w, i) => wordState(w, t, T.word + i * 0.08, null, 0.5));
-      tagline.words.forEach((w, i) => wordState(w, t, window.TIMELINE.VO_MODE ? T.tagline + (i < 2 ? i * 0.15 : 0.85 + (i - 2) * 0.15) : T.tagline + i * 0.06, null));
+      tagline.words.forEach((w, i) => wordState(w, t, window.TIMELINE.VO_MODE ? T.tagline + 0.25 + (i < 2 ? i * 0.15 : 0.85 + (i - 2) * 0.15) : T.tagline + i * 0.06, null));
       const us = E.outBack(prog(t, T.url, T.url + 0.45), 2);
       show(url, t >= T.url);
       url.style.transform = `scale(${us})`;

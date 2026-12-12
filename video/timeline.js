@@ -46,7 +46,7 @@
     vo(T.caption1, "ask");       // caption "Ask anything."
     vo(T.caption2, "vibe");      // caption "Pick a vibe."
     vo(T.word - 0.05, "mimo");   // wordmark types in
-    vo(T.tagline, "way");        // tagline "Your AI, your way."
+    vo(T.tagline + 0.25, "way"); // tagline "Your AI, your way.", just after "Mimo."
   }
 
   const MSG1 = "Plan my week";

@@ -360,6 +360,7 @@ for c in CUES:
 # The music ducks about 7 dB under the voice and the effects about 4 dB, with soft ramps, so the words sit on top.
 vo = np.zeros(N)
 duck = np.zeros(N)
+vo_end = 0
 for v in data.get("vo") or []:
     with wave.open(f"{data['voDir']}/{v['clip']}.wav") as w:
         sr = w.getframerate()
@@ -372,7 +373,9 @@ for v in data.get("vo") or []:
         x = np.fft.irfft(Y, n) * (SR / sr)
     x = x / (np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) + 1e-9) * 0.2  # same speech level for every clip
     i = int(round(v["t"] * SR))
+    i = max(i, vo_end + int(0.08 * SR))  # never let two lines overlap, whatever the take lengths
     seg = x[: max(0, N - i)]
+    vo_end = i + len(seg)
     vo[i : i + len(seg)] += seg
     a, b = max(0, i - int(0.12 * SR)), min(N, i + len(seg) + int(0.1 * SR))
     duck[a:b] = 1.0
