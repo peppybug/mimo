@@ -1,285 +1,252 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import {
-  AnimatePresence,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useSpring,
-} from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 
-export type Expression =
-  | "hi"
-  | "happy"
-  | "wink"
-  | "curious"
-  | "thinking"
-  | "surprised"
-  | "sleepy"
-  | "love";
+/**
+ * Mimo: a little speech-bubble creature with a lime sprout.
+ * Flat, three-tone shading (lit, base, shadow), no outline, so it holds up from
+ * a 16px favicon to a full hero illustration.
+ */
+
+export type Expression = "hi" | "happy" | "wink" | "curious" | "thinking" | "surprised" | "sleepy" | "love";
+export type Prop = "none" | "pencil" | "heart" | "tag" | "speed";
 
 type Props = {
   expression?: Expression;
+  prop?: Prop;
   /** Eyes follow the pointer. */
   track?: boolean;
-  /** Gentle idle float. */
+  /** Gentle idle bob. */
   float?: boolean;
-  /** Show the soft cast shadow under Mimo. */
   shadow?: boolean;
   className?: string;
+  /** Accessible name. Pass "" when decorative. */
   label?: string;
 };
 
-const EYE_L = { x: 164, y: 212 };
-const EYE_R = { x: 236, y: 212 };
+export const MIMO = {
+  lit: "#B9A3FF",
+  base: "#A78BFA",
+  shade: "#8F70F0",
+  deep: "#7A58E6",
+  ink: "#201633",
+  blush: "#FF9ECF",
+  lime: "#C6FF00",
+  limeShade: "#9CD300",
+  limeStem: "#86B800",
+};
+
 const BODY =
-  "M200 66 C286 66 334 134 340 222 C346 312 298 364 200 364 C102 364 54 312 60 222 C66 134 114 66 200 66 Z";
+  "M150 72C222 72 256 114 256 166C256 222 214 260 150 260C132 260 116 257 102 251L68 266L77 232C55 214 44 192 44 166C44 114 78 72 150 72Z";
 
-const ICE = "#cff3ff";
-const ICE_GLOW = "#7fd4ff";
-const BLUSH = "#ff9fc9";
+const L = { x: 120, y: 166 };
+const R = { x: 180, y: 166 };
+const ink = MIMO.ink;
+const line = { fill: "none", stroke: ink, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
 
-/* ---------- Eye and mouth shapes ---------- */
+/* ---------- Face parts ---------- */
 
-function OvalEye({ x, y, rx = 17, ry = 24, grad }: { x: number; y: number; rx?: number; ry?: number; grad: string }) {
+function Eye({ x, y, rx = 17, ry = 22 }: { x: number; y: number; rx?: number; ry?: number }) {
   return (
     <g>
-      <ellipse cx={x} cy={y} rx={rx + 10} ry={ry + 10} fill={ICE_GLOW} opacity={0.14} />
-      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={`url(#${grad})`} />
-      <circle cx={x - rx * 0.32} cy={y - ry * 0.38} r={rx * 0.27} fill="#fff" opacity={0.95} />
+      <ellipse cx={x} cy={y} rx={rx} ry={ry} fill={ink} />
+      <circle cx={x + rx * 0.3} cy={y - ry * 0.36} r={rx * 0.38} fill="#fff" />
+      <circle cx={x - rx * 0.36} cy={y + ry * 0.4} r={rx * 0.16} fill="#fff" />
     </g>
   );
 }
+const Arc = ({ x, y }: { x: number; y: number }) => (
+  <path d={`M${x - 15} ${y + 6}Q${x} ${y - 14} ${x + 15} ${y + 6}`} {...line} strokeWidth={7} />
+);
+const Closed = ({ x, y }: { x: number; y: number }) => (
+  <path d={`M${x - 14} ${y + 2}Q${x} ${y + 12} ${x + 14} ${y + 2}`} {...line} strokeWidth={6} />
+);
+const HeartShape = ({ x, y, s = 1, fill }: { x: number; y: number; s?: number; fill: string }) => (
+  <path
+    d={`M${x} ${y + 14 * s}C${x - 26 * s} ${y - 2 * s} ${x - 16 * s} ${y - 24 * s} ${x} ${y - 9 * s}C${x + 16 * s} ${y - 24 * s} ${x + 26 * s} ${y - 2 * s} ${x} ${y + 14 * s}Z`}
+    fill={fill}
+  />
+);
 
-function ArcEye({ x, y }: { x: number; y: number }) {
-  const d = `M${x - 18} ${y + 7} Q${x} ${y - 18} ${x + 18} ${y + 7}`;
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={d} stroke={ICE_GLOW} strokeWidth={22} opacity={0.14} />
-      <path d={d} stroke={ICE} strokeWidth={9} />
-    </g>
-  );
-}
-
-function SleepyEye({ x, y }: { x: number; y: number }) {
-  const d = `M${x - 17} ${y + 2} Q${x} ${y + 13} ${x + 17} ${y + 2}`;
-  return (
-    <g fill="none" strokeLinecap="round">
-      <path d={d} stroke={ICE_GLOW} strokeWidth={20} opacity={0.12} />
-      <path d={d} stroke={ICE} strokeWidth={8} />
-    </g>
-  );
-}
-
-function HalfLidEye({ x, y, grad }: { x: number; y: number; grad: string }) {
-  const d = `M${x - 17} ${y - 2} L${x + 17} ${y - 2} A17 21 0 0 1 ${x - 17} ${y - 2} Z`;
-  return (
-    <g>
-      <ellipse cx={x} cy={y + 6} rx={26} ry={22} fill={ICE_GLOW} opacity={0.12} />
-      <path d={d} fill={`url(#${grad})`} />
-      <path d={`M${x - 20} ${y - 3} L${x + 20} ${y - 7}`} stroke={ICE} strokeWidth={6} strokeLinecap="round" />
-    </g>
-  );
-}
-
-function HeartEye({ x, y }: { x: number; y: number }) {
-  const d = `M${x} ${y + 16} C${x - 30} ${y - 2} ${x - 18} ${y - 26} ${x} ${y - 10} C${x + 18} ${y - 26} ${x + 30} ${y - 2} ${x} ${y + 16} Z`;
-  return (
-    <g>
-      <ellipse cx={x} cy={y} rx={28} ry={26} fill={BLUSH} opacity={0.16} />
-      <path d={d} fill={BLUSH} />
-      <circle cx={x - 9} cy={y - 8} r={3.5} fill="#fff" opacity={0.9} />
-    </g>
-  );
-}
-
-function Mouth({ kind }: { kind: "smile" | "grin" | "o" | "small-o" | "wavy" | "smirk" }) {
-  const stroke = { fill: "none", stroke: ICE, strokeWidth: 6, strokeLinecap: "round" as const };
+type MouthKind = "smile" | "grin" | "o" | "small-o" | "wavy" | "smirk";
+function Mouth({ kind }: { kind: MouthKind }) {
   switch (kind) {
     case "smile":
-      return <path d="M186 249 Q200 262 214 249" {...stroke} />;
+      return <path d="M139 200Q150 211 161 200" {...line} strokeWidth={6} />;
     case "grin":
-      return <path d="M181 246 Q200 274 219 246 Q200 252 181 246 Z" fill={ICE} />;
+      return (
+        <g>
+          <path d="M134 197Q150 224 166 197Z" fill={ink} stroke={ink} strokeWidth={4} strokeLinejoin="round" />
+          <ellipse cx={150} cy={210} rx={8} ry={5} fill={MIMO.blush} />
+        </g>
+      );
     case "o":
-      return <ellipse cx={200} cy={256} rx={8} ry={10} fill={ICE} />;
+      return <ellipse cx={150} cy={207} rx={8} ry={10} fill={ink} />;
     case "small-o":
-      return <ellipse cx={200} cy={254} rx={5} ry={5} fill={ICE} opacity={0.85} />;
+      return <ellipse cx={150} cy={205} rx={5} ry={5} fill={ink} />;
     case "wavy":
-      return <path d="M186 256 Q193 250 200 256 T214 256" {...stroke} strokeWidth={5} />;
+      return <path d="M138 205Q144 199 150 205T162 205" {...line} strokeWidth={5} />;
     case "smirk":
-      return <path d="M188 254 Q203 261 215 248" {...stroke} />;
+      return <path d="M140 204Q153 210 163 198" {...line} strokeWidth={6} />;
   }
 }
 
-/* ---------- Face per expression ---------- */
-
-function Face({ expression, grad }: { expression: Expression; grad: string }) {
-  const L = EYE_L;
-  const R = EYE_R;
-  const cheeks = (opacity = 0.5) => (
-    <g fill={BLUSH} opacity={opacity}>
-      <ellipse cx={128} cy={246} rx={13} ry={7} />
-      <ellipse cx={272} cy={246} rx={13} ry={7} />
+function Face({ e }: { e: Expression }) {
+  const cheeks = (o = 0.75) => (
+    <g fill={MIMO.blush} opacity={o}>
+      <ellipse cx={92} cy={196} rx={14} ry={8} />
+      <ellipse cx={208} cy={196} rx={14} ry={8} />
     </g>
   );
-  switch (expression) {
+  switch (e) {
     case "hi":
-      return (
-        <>
-          <OvalEye {...L} grad={grad} />
-          <OvalEye {...R} grad={grad} />
-          <Mouth kind="smile" />
-          {cheeks()}
-        </>
-      );
+      return (<><Eye {...L} /><Eye {...R} /><Mouth kind="smile" />{cheeks()}</>);
     case "happy":
-      return (
-        <>
-          <ArcEye {...L} />
-          <ArcEye {...R} />
-          <Mouth kind="grin" />
-          {cheeks(0.65)}
-        </>
-      );
+      return (<><Arc {...L} /><Arc {...R} /><Mouth kind="grin" />{cheeks(0.9)}</>);
     case "wink":
-      return (
-        <>
-          <ArcEye {...L} />
-          <OvalEye {...R} grad={grad} />
-          <Mouth kind="grin" />
-          {cheeks(0.55)}
-        </>
-      );
+      return (<><Arc {...L} /><Eye {...R} /><Mouth kind="grin" />{cheeks(0.85)}</>);
     case "curious":
-      return (
-        <>
-          <OvalEye x={L.x} y={L.y} rx={19} ry={27} grad={grad} />
-          <OvalEye x={R.x} y={R.y + 3} rx={14} ry={18} grad={grad} />
-          <Mouth kind="smirk" />
-          {cheeks(0.4)}
-        </>
-      );
+      return (<><Eye x={L.x} y={L.y} rx={18} ry={24} /><Eye x={R.x} y={R.y + 4} rx={13} ry={16} /><Mouth kind="smirk" />{cheeks(0.6)}</>);
     case "thinking":
       return (
         <>
-          <OvalEye x={L.x + 4} y={L.y - 4} rx={15} ry={21} grad={grad} />
-          <HalfLidEye x={R.x} y={R.y} grad={grad} />
+          <Eye x={L.x + 6} y={L.y - 6} rx={14} ry={18} />
+          <Eye x={R.x + 6} y={R.y - 6} rx={14} ry={18} />
+          <path d="M100 138L130 134" {...line} strokeWidth={5} />
           <Mouth kind="wavy" />
         </>
       );
     case "surprised":
-      return (
-        <>
-          <OvalEye x={L.x} y={L.y - 2} rx={22} ry={26} grad={grad} />
-          <OvalEye x={R.x} y={R.y - 2} rx={22} ry={26} grad={grad} />
-          <Mouth kind="o" />
-        </>
-      );
+      return (<><Eye x={L.x} y={L.y - 2} rx={19} ry={23} /><Eye x={R.x} y={R.y - 2} rx={19} ry={23} /><Mouth kind="o" /></>);
     case "sleepy":
-      return (
-        <>
-          <SleepyEye {...L} />
-          <SleepyEye {...R} />
-          <Mouth kind="small-o" />
-          {cheeks(0.35)}
-        </>
-      );
+      return (<><Closed {...L} /><Closed {...R} /><Mouth kind="small-o" />{cheeks(0.6)}</>);
     case "love":
       return (
         <>
-          <HeartEye {...L} />
-          <HeartEye {...R} />
+          <HeartShape x={L.x} y={L.y} fill="#FF4FA3" />
+          <HeartShape x={R.x} y={R.y} fill="#FF4FA3" />
           <Mouth kind="grin" />
-          {cheeks(0.8)}
+          {cheeks(1)}
         </>
       );
   }
 }
 
-/* ---------- Little extras floating around Mimo ---------- */
+/* ---------- Things floating around Mimo ---------- */
 
-function Extras({ expression, still }: { expression: Expression; still: boolean }) {
-  const loop = still ? undefined : { repeat: Infinity, duration: 2.4, ease: "easeInOut" as const };
-  let content: ReactNode = null;
-  if (expression === "thinking") {
-    content = (
-      <g fill="#d8cdff">
-        {[
-          [332, 112, 6],
-          [354, 82, 9],
-          [378, 46, 13],
-        ].map(([cx, cy, r], i) => (
+function Extras({ e, still }: { e: Expression; still: boolean }) {
+  const loop = still ? undefined : { repeat: Infinity, duration: 2.2, ease: "easeInOut" as const };
+  let c: ReactNode = null;
+  if (e === "thinking") {
+    c = (
+      <g>
+        <path d="M222 58c0-15 12-24 30-24h14c18 0 30 9 30 24s-12 24-30 24h-14c-4 0-8 0-11-1l-12 8 3-12c-6-5-10-11-10-19Z" fill="#fff" stroke="#E4D9FF" strokeWidth={3} />
+        {[244, 259, 274].map((cx, i) => (
           <motion.circle
-            key={i}
+            key={cx}
             cx={cx}
-            cy={cy}
-            r={r}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: still ? 0.9 : [0.35, 1, 0.35] }}
-            transition={loop ? { ...loop, delay: i * 0.3 } : undefined}
+            cy={58}
+            r={4.5}
+            fill={MIMO.deep}
+            animate={still ? undefined : { y: [0, -5, 0] }}
+            transition={loop ? { ...loop, duration: 0.9, delay: i * 0.15 } : undefined}
           />
         ))}
       </g>
     );
-  } else if (expression === "sleepy") {
-    content = (
-      <g fill="#d8cdff" fontFamily="var(--font-display)" fontWeight={700}>
-        <motion.text
-          x={352}
-          y={128}
-          fontSize={26}
-          animate={still ? undefined : { y: [0, -12, 0], opacity: [0.5, 1, 0.5] }}
-          transition={loop}
-        >
+  } else if (e === "sleepy") {
+    c = (
+      <g fill={MIMO.deep} fontFamily="var(--font-unbounded), sans-serif" fontWeight={700}>
+        <motion.text x={226} y={84} fontSize={22} animate={still ? undefined : { y: [0, -8, 0], opacity: [0.4, 1, 0.4] }} transition={loop}>
           z
         </motion.text>
-        <motion.text
-          x={374}
-          y={84}
-          fontSize={38}
-          animate={still ? undefined : { y: [0, -14, 0], opacity: [0.4, 1, 0.4] }}
-          transition={loop ? { ...loop, delay: 0.6 } : undefined}
-        >
+        <motion.text x={248} y={52} fontSize={32} animate={still ? undefined : { y: [0, -10, 0], opacity: [0.3, 1, 0.3] }} transition={loop ? { ...loop, delay: 0.5 } : undefined}>
           Z
         </motion.text>
       </g>
     );
-  } else if (expression === "love") {
-    const heart = (x: number, y: number, s: number) =>
-      `M${x} ${y + 8 * s} C${x - 15 * s} ${y - 1 * s} ${x - 9 * s} ${y - 13 * s} ${x} ${y - 5 * s} C${x + 9 * s} ${y - 13 * s} ${x + 15 * s} ${y - 1 * s} ${x} ${y + 8 * s} Z`;
-    content = (
-      <g fill={BLUSH}>
-        <motion.path d={heart(84, 96, 1.1)} animate={still ? undefined : { y: [0, -10, 0] }} transition={loop} />
-        <motion.path
-          d={heart(330, 70, 1.5)}
-          animate={still ? undefined : { y: [0, -12, 0] }}
-          transition={loop ? { ...loop, delay: 0.5 } : undefined}
-        />
+  } else if (e === "love") {
+    c = (
+      <g>
+        <motion.g animate={still ? undefined : { y: [0, -10, 0] }} transition={loop}>
+          <HeartShape x={56} y={78} s={0.6} fill="#FF4FA3" />
+        </motion.g>
+        <motion.g animate={still ? undefined : { y: [0, -12, 0] }} transition={loop ? { ...loop, delay: 0.6 } : undefined}>
+          <HeartShape x={250} y={70} s={0.85} fill="#FF4FA3" />
+        </motion.g>
+      </g>
+    );
+  } else if (e === "surprised") {
+    c = (
+      <g {...line} stroke={ink} strokeWidth={6}>
+        <path d="M52 88L40 74" />
+        <path d="M70 70L64 54" />
+        <path d="M248 88L260 74" />
+        <path d="M230 70L236 54" />
       </g>
     );
   }
   return (
     <AnimatePresence mode="wait">
-      {content && (
-        <motion.g
-          key={expression}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-        >
-          {content}
+      {c && (
+        <motion.g key={e} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+          {c}
         </motion.g>
       )}
     </AnimatePresence>
   );
 }
 
+/* ---------- Props Mimo can hold ---------- */
+
+function HeldProp({ p }: { p: Prop }) {
+  switch (p) {
+    case "pencil":
+      return (
+        <g transform="rotate(-35 262 170)">
+          <rect x={250} y={110} width={24} height={86} rx={6} fill={MIMO.lime} />
+          <rect x={262} y={110} width={12} height={86} fill={MIMO.limeShade} />
+          <rect x={250} y={104} width={24} height={14} rx={5} fill={MIMO.blush} />
+          <path d="M250 196h24l-12 24Z" fill="#F7E3C4" />
+          <path d="M257 210h10l-5 10Z" fill={ink} />
+        </g>
+      );
+    case "heart":
+      return (
+        <g>
+          <HeartShape x={150} y={236} s={1.5} fill="#FF4FA3" />
+          <path d="M132 228q6-8 14-6" fill="none" stroke="#fff" strokeOpacity={0.7} strokeWidth={5} strokeLinecap="round" />
+        </g>
+      );
+    case "tag":
+      return (
+        <g transform="rotate(10 250 200)">
+          <path d="M226 200l22-22h56a8 8 0 0 1 8 8v44a8 8 0 0 1-8 8h-56Z" fill={MIMO.lime} />
+          <circle cx={244} cy={208} r={5} fill="#fff" />
+          <text x={280} y={218} textAnchor="middle" fontFamily="var(--font-figtree), sans-serif" fontWeight={900} fontSize={28} fill={ink}>
+            $0
+          </text>
+        </g>
+      );
+    case "speed":
+      return (
+        <g {...line} stroke={MIMO.lime} strokeWidth={8}>
+          <path d="M6 132h22" />
+          <path d="M-14 168h34" />
+          <path d="M0 204h20" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
 /* ---------- Mimo ---------- */
 
 export function Mimo({
   expression = "hi",
+  prop = "none",
   track = true,
   float = true,
   shadow = true,
@@ -287,217 +254,157 @@ export function Mimo({
   label = "Mimo, the MIMO mascot",
 }: Props) {
   const uid = useId().replace(/:/g, "");
-  const id = (n: string) => `${n}-${uid}`;
+  const clip = `mimo-clip-${uid}`;
   const reduce = useReducedMotion() ?? false;
-  const svgRef = useRef<SVGSVGElement>(null);
+  const ref = useRef<SVGSVGElement>(null);
 
-  // Eye tracking
   const gx = useMotionValue(0);
   const gy = useMotionValue(0);
-  const sx = useSpring(gx, { stiffness: 120, damping: 18 });
-  const sy = useSpring(gy, { stiffness: 120, damping: 18 });
+  const sx = useSpring(gx, { stiffness: 130, damping: 18 });
+  const sy = useSpring(gy, { stiffness: 130, damping: 18 });
 
   useEffect(() => {
     if (!track || reduce) return;
-    const onMove = (e: PointerEvent) => {
-      const el = svgRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2);
-      const dy = (e.clientY - (r.top + r.height * 0.45)) / (window.innerHeight / 2);
-      gx.set(Math.max(-1, Math.min(1, dx)) * 9);
-      gy.set(Math.max(-1, Math.min(1, dy)) * 6);
+    const onMove = (ev: PointerEvent) => {
+      const r = ref.current?.getBoundingClientRect();
+      if (!r) return;
+      const dx = (ev.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2);
+      const dy = (ev.clientY - (r.top + r.height / 2)) / (window.innerHeight / 2);
+      gx.set(Math.max(-1, Math.min(1, dx)) * 8);
+      gy.set(Math.max(-1, Math.min(1, dy)) * 5);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
   }, [track, reduce, gx, gy]);
 
-  // Blinking
   const [blink, setBlink] = useState(false);
   useEffect(() => {
     if (reduce) return;
     let t: ReturnType<typeof setTimeout>;
-    const loop = () => {
-      t = setTimeout(
-        () => {
-          setBlink(true);
-          setTimeout(() => setBlink(false), 140);
-          loop();
-        },
-        2600 + Math.random() * 3200,
-      );
+    const next = () => {
+      t = setTimeout(() => {
+        setBlink(true);
+        setTimeout(() => setBlink(false), 130);
+        next();
+      }, 2400 + Math.random() * 3400);
     };
-    loop();
+    next();
     return () => clearTimeout(t);
   }, [reduce]);
 
-  const blinks = blink && ["hi", "curious", "surprised"].includes(expression);
   const still = reduce || !float;
-  const tilt = expression === "curious" ? -7 : expression === "sleepy" ? 4 : 0;
-  const waving = expression === "hi" && !reduce;
+  const blinks = blink && ["hi", "curious", "surprised", "thinking"].includes(expression);
+  const tilt = expression === "curious" ? -8 : expression === "sleepy" ? 5 : prop === "speed" ? 8 : 0;
+  const waving = expression === "hi" && !reduce && prop === "none";
+
+  const sprout = {
+    thinking: still ? { rotate: 0 } : { rotate: [0, 360] },
+    sleepy: { rotate: 62, y: 4 },
+    surprised: { rotate: 0, scale: 1.18, y: -6 },
+  }[expression as "thinking" | "sleepy" | "surprised"] ?? (still ? { rotate: 0 } : { rotate: [-7, 7, -7] });
+  const sproutT =
+    expression === "thinking" && !still
+      ? { duration: 1.1, repeat: Infinity, ease: "linear" as const }
+      : expression === "sleepy" || expression === "surprised"
+        ? { type: "spring" as const, stiffness: 200, damping: 12 }
+        : { duration: 3.2, repeat: Infinity, ease: "easeInOut" as const };
 
   return (
     <svg
-      ref={svgRef}
-      viewBox="0 -14 400 444"
+      ref={ref}
+      viewBox="0 0 300 300"
+      className={className}
       role={label ? "img" : undefined}
       aria-label={label || undefined}
       aria-hidden={label ? undefined : true}
       focusable="false"
-      className={className}
       style={{ overflow: "visible" }}
     >
       <defs>
-        <radialGradient id={id("body")} cx="34%" cy="26%" r="80%">
-          <stop offset="0%" stopColor="#f4f0ff" />
-          <stop offset="34%" stopColor="#c9bbff" />
-          <stop offset="68%" stopColor="#929dff" />
-          <stop offset="100%" stopColor="#5a44de" />
-        </radialGradient>
-        <radialGradient id={id("pod")} cx="35%" cy="30%" r="75%">
-          <stop offset="0%" stopColor="#d8cdff" />
-          <stop offset="60%" stopColor="#7a62ff" />
-          <stop offset="100%" stopColor="#3b2db0" />
-        </radialGradient>
-        <radialGradient id={id("orb")} cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#ffffff" />
-          <stop offset="45%" stopColor="#ffc3df" />
-          <stop offset="100%" stopColor="#a58bff" />
-        </radialGradient>
-        <radialGradient id={id("hl")} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fff" stopOpacity="0.85" />
-          <stop offset="100%" stopColor="#fff" stopOpacity="0" />
-        </radialGradient>
-        <radialGradient id={id("ground")} cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#000" stopOpacity="0.55" />
-          <stop offset="100%" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-        <linearGradient id={id("rim")} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0.45" stopColor={ICE_GLOW} stopOpacity="0" />
-          <stop offset="1" stopColor={ICE_GLOW} stopOpacity="0.9" />
-        </linearGradient>
-        <linearGradient id={id("visor")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1d2358" />
-          <stop offset="1" stopColor="#070a20" />
-        </linearGradient>
-        <linearGradient id={id("eye")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="1" stopColor={ICE} />
-        </linearGradient>
-        <clipPath id={id("clip")}>
+        <clipPath id={clip}>
           <path d={BODY} />
         </clipPath>
       </defs>
 
       {shadow && (
         <motion.ellipse
-          cx={200}
-          cy={414}
-          rx={118}
-          ry={15}
-          fill={`url(#${id("ground")})`}
-          animate={still ? undefined : { scaleX: [1, 0.86, 1], opacity: [1, 0.7, 1] }}
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          style={{ transformBox: "fill-box", originX: 0.5 }}
+          cx={150}
+          cy={280}
+          rx={92}
+          ry={10}
+          fill={ink}
+          opacity={0.1}
+          animate={still ? undefined : { scaleX: [1, 0.84, 1] }}
+          transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+          style={{ originX: 0.5 }}
         />
       )}
 
-      <motion.g
-        animate={still ? undefined : { y: [0, -14, 0] }}
-        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-      >
-        <motion.g
-          animate={{ rotate: tilt }}
-          transition={{ type: "spring", stiffness: 140, damping: 14 }}
-          style={{ originX: 0.5, originY: 1 }}
-        >
-          {/* Antenna */}
+      <motion.g animate={still ? undefined : { y: [0, -10, 0] }} transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}>
+        <motion.g animate={{ rotate: tilt }} transition={{ type: "spring", stiffness: 140, damping: 13 }} style={{ originX: 0.5, originY: 1 }}>
+          {/* Squash-and-stretch whenever the expression changes */}
           <motion.g
-            animate={still ? undefined : { rotate: [-5, 5, -5] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            style={{ originX: 0.1, originY: 1 }}
+            key={expression}
+            initial={reduce ? false : { scaleY: 0.9, scaleX: 1.07 }}
+            animate={{ scaleY: 1, scaleX: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 11 }}
+            style={{ originX: 0.5, originY: 1 }}
           >
-            <path d="M200 76 C197 48 210 30 232 24" fill="none" stroke="#c2b2ff" strokeWidth={8} strokeLinecap="round" />
-            <path d="M199 70 C198 52 206 38 220 30" fill="none" stroke="#fff" strokeOpacity={0.5} strokeWidth={2.5} strokeLinecap="round" />
-            <circle cx={236} cy={21} r={26} fill={BLUSH} opacity={0.16} />
-            <motion.circle
-              cx={236}
-              cy={21}
-              fill={`url(#${id("orb")})`}
-              animate={{ r: expression === "surprised" ? 17 : 13 }}
-              transition={{ type: "spring", stiffness: 300, damping: 12 }}
-            />
-          </motion.g>
+            {/* Feet */}
+            <ellipse cx={128} cy={258} rx={17} ry={10} fill={MIMO.shade} />
+            <ellipse cx={176} cy={258} rx={17} ry={10} fill={MIMO.shade} />
 
-          {/* Arms (behind the body) */}
-          <motion.g
-            animate={waving ? { rotate: [0, -58, -38, -58, -38, -58, 0] } : { rotate: 0 }}
-            transition={
-              waving ? { duration: 2.2, repeat: Infinity, repeatDelay: 2.8, ease: "easeInOut" } : { duration: 0.4 }
-            }
-            style={{ originX: 0.85, originY: 0.12 }}
-          >
-            <ellipse cx={74} cy={296} rx={20} ry={32} transform="rotate(28 74 296)" fill={`url(#${id("pod")})`} />
-          </motion.g>
-          <ellipse cx={326} cy={296} rx={20} ry={32} transform="rotate(-28 326 296)" fill={`url(#${id("pod")})`} />
-
-          {/* Body */}
-          <path d={BODY} fill={`url(#${id("body")})`} />
-          <g clipPath={`url(#${id("clip")})`}>
-            {/* Shadow plane: everything outside the lit ellipse */}
-            <path
-              d="M0 0 H400 V440 H0 Z M175 190 m-178 0 a178 168 0 1 0 356 0 a178 168 0 1 0 -356 0"
-              fillRule="evenodd"
-              fill="#2e2290"
-              opacity={0.32}
-            />
-            <path d={BODY} fill="none" stroke={`url(#${id("rim")})`} strokeWidth={14} />
-            <ellipse cx={146} cy={126} rx={62} ry={36} transform="rotate(-28 146 126)" fill={`url(#${id("hl")})`} />
-          </g>
-
-          {/* Ear pods */}
-          {[54, 346].map((cx) => (
-            <g key={cx}>
-              <circle cx={cx} cy={204} r={26} fill={`url(#${id("pod")})`} />
-              <circle cx={cx} cy={204} r={12} fill="#1b2154" />
-              <circle cx={cx} cy={204} r={6} fill={ICE} opacity={0.85} />
-            </g>
-          ))}
-
-          {/* Visor */}
-          <rect x={97} y={143} width={206} height={140} rx={68} fill="#ece6ff" opacity={0.4} />
-          <rect x={104} y={150} width={192} height={126} rx={61} fill={`url(#${id("visor")})`} />
-          <path d="M136 168 Q200 150 264 168" fill="none" stroke="#fff" strokeOpacity={0.14} strokeWidth={7} strokeLinecap="round" />
-
-          {/* Face */}
-          <motion.g style={{ x: sx, y: sy }}>
+            {/* Arms */}
+            <ellipse cx={46} cy={190} rx={13} ry={19} transform="rotate(28 46 190)" fill={MIMO.shade} />
             <motion.g
-              animate={{ scaleY: blinks ? 0.08 : 1 }}
-              transition={{ duration: 0.07 }}
-              style={{ originY: 0.45 }}
+              animate={waving ? { rotate: [0, -70, -45, -70, -45, -70, 0] } : { rotate: 0 }}
+              transition={waving ? { duration: 2, repeat: Infinity, repeatDelay: 2.6, ease: "easeInOut" } : { duration: 0.3 }}
+              style={{ originX: 0.2, originY: 0.1 }}
             >
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.g
-                  key={expression}
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.85 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  
-                >
-                  <Face expression={expression} grad={id("eye")} />
-                </motion.g>
-              </AnimatePresence>
+              <ellipse cx={254} cy={190} rx={13} ry={19} transform="rotate(-28 254 190)" fill={MIMO.shade} />
             </motion.g>
-          </motion.g>
 
-          {/* Chest light */}
-          <circle cx={200} cy={322} r={16} fill={ICE_GLOW} opacity={0.2} />
-          <circle cx={200} cy={322} r={7} fill={ICE} />
+            {/* Sprout */}
+            <motion.g animate={sprout} transition={sproutT} style={{ originX: 0.43, originY: 1 }}>
+              <g transform="translate(150 78) scale(1.25) translate(-150 -78)">
+              <path d="M150 78C150 66 150 58 150 50" fill="none" stroke={MIMO.limeStem} strokeWidth={6} strokeLinecap="round" />
+              <path d="M150 52C130 52 115 41 113 24C132 22 148 34 150 52Z" fill={MIMO.lime} />
+              <path d="M150 52C140 44 128 34 113 24C132 22 148 34 150 52Z" fill={MIMO.limeShade} />
+              <path d="M150 50C162 30 182 24 198 32C190 50 168 56 150 50Z" fill={MIMO.lime} />
+              <path d="M150 50C166 46 182 40 198 32C190 50 168 56 150 50Z" fill={MIMO.limeShade} />
+              </g>
+            </motion.g>
+
+            {/* Body, flat three-tone */}
+            <path d={BODY} fill={MIMO.shade} />
+            <g clipPath={`url(#${clip})`}>
+              <circle cx={136} cy={150} r={118} fill={MIMO.base} />
+              <ellipse cx={104} cy={108} rx={34} ry={20} transform="rotate(-30 104 108)" fill={MIMO.lit} />
+            </g>
+
+            {/* Face */}
+            <motion.g style={{ x: sx, y: sy }}>
+              <motion.g animate={{ scaleY: blinks ? 0.1 : 1 }} transition={{ duration: 0.06 }} style={{ originY: 0.4 }}>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.g
+                    key={expression}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.8 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <Face e={expression} />
+                  </motion.g>
+                </AnimatePresence>
+              </motion.g>
+            </motion.g>
+
+            <HeldProp p={prop} />
+          </motion.g>
         </motion.g>
       </motion.g>
 
-      <Extras expression={expression} still={reduce} />
+      <Extras e={expression} still={reduce} />
     </svg>
   );
 }

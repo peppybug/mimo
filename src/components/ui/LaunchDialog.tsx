@@ -50,26 +50,26 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
         aria-labelledby="launch-title"
         aria-describedby="launch-body"
         onClick={(e) => e.target === ref.current && close()}
-        className="m-auto w-[min(92vw,30rem)] rounded-[var(--radius-card)] border border-line bg-night-850 p-0 text-text shadow-[0_40px_80px_-30px_rgb(0_0_0/0.8)] backdrop:bg-night-950/70 open:animate-[dialog-in_320ms_var(--ease-out)]"
+        className="m-auto w-[min(92vw,30rem)] overflow-visible rounded-[32px] bg-white p-0 text-ink shadow-[0_30px_80px_-20px_rgb(32_22_51/0.35)] open:animate-[dialog-in_360ms_var(--ease-spring)]"
       >
-        <div className="relative px-7 pt-6 pb-7 sm:px-9">
+        <div className="relative px-7 pt-2 pb-8 sm:px-9">
           <button
             type="button"
             onClick={close}
             aria-label="Close"
-            className="absolute top-3 right-3 grid size-11 place-items-center rounded-full text-muted transition-colors hover:bg-white/[0.06] hover:text-text"
+            className="absolute top-3 right-3 grid size-11 place-items-center rounded-full text-ink-3 transition-colors hover:bg-lav hover:text-ink"
           >
             <X className="size-5" strokeWidth={2.25} />
           </button>
-          <Mimo expression={c.face} track={false} shadow={false} className="mx-auto -mb-1 h-32 w-auto" label="" />
-          <h2 id="launch-title" className="mt-4 text-center text-2xl font-bold text-lav-50">
+          <Mimo expression={c.face} track={false} className="mx-auto -mt-16 h-36 w-auto" label="" />
+          <h2 id="launch-title" className="mt-3 text-center text-[1.6rem] leading-tight font-bold text-ink">
             {c.title}
           </h2>
-          <p id="launch-body" className="mt-2.5 text-center text-muted">
+          <p id="launch-body" className="mt-3 text-center text-ink-2">
             {c.body}
           </p>
           <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
-            <Button variant="secondary" onClick={close}>
+            <Button variant="outline" onClick={close}>
               Close
             </Button>
             <Button

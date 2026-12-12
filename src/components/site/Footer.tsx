@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
+import { Mimo } from "@/components/mascot/Mimo";
 import { useLaunch } from "@/components/ui/LaunchDialog";
 
 const links = [
@@ -33,12 +34,12 @@ const socials = [
 export function Footer() {
   const launch = useLaunch();
   return (
-    <footer className="border-t border-line bg-night-950 px-[max(5vw,16px)] pt-16 pb-10">
-      <div className="mx-auto max-w-[1240px]">
+    <footer className="overflow-hidden px-[max(5vw,16px)] pt-20 pb-8">
+      <div className="mx-auto max-w-[1280px] xl:px-8">
         <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
           <div className="max-w-xs">
             <Logo />
-            <p className="mt-4 text-muted">A friendlier way to use AI.</p>
+            <p className="mt-4 text-ink-2">A friendlier way to use AI.</p>
           </div>
           <nav aria-label="Footer">
             <ul className="flex flex-wrap gap-x-2 gap-y-1">
@@ -46,7 +47,7 @@ export function Footer() {
                 <li key={l.href}>
                   <Link
                     href={l.href}
-                    className="inline-flex min-h-11 items-center rounded-full px-3 text-muted transition-colors hover:bg-white/[0.06] hover:text-text"
+                    className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-ink-2 transition-colors hover:bg-lav hover:text-ink"
                   >
                     {l.label}
                   </Link>
@@ -61,7 +62,7 @@ export function Footer() {
                   type="button"
                   onClick={() => launch("social")}
                   aria-label={`MIMO on ${s.name} (coming soon)`}
-                  className="grid size-11 place-items-center rounded-full border border-line text-muted transition-colors hover:border-lav-300/40 hover:text-lav-50"
+                  className="grid size-11 place-items-center rounded-full bg-lav text-ink transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-lime"
                 >
                   <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
                     <path d={s.d} />
@@ -71,7 +72,14 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        <p className="mt-14 border-t border-line pt-6 text-sm text-subtle">© 2026 MIMO.</p>
+        {/* Giant wordmark with Mimo peeking over it */}
+        <div aria-hidden className="relative mt-16 select-none">
+          <p className="text-center font-display text-[clamp(5rem,24vw,22rem)] leading-[0.8] font-extrabold tracking-[-0.06em] text-lav">mimo</p>
+          <div className="absolute top-[-34%] right-[7%] w-[16%] min-w-16 rotate-12">
+            <Mimo expression="wink" track={false} shadow={false} label="" className="h-auto w-full" />
+          </div>
+        </div>
+        <p className="mt-8 text-sm text-ink-3">© 2026 MIMO.</p>
       </div>
     </footer>
   );

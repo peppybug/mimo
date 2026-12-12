@@ -45,7 +45,7 @@ export function Nav() {
   return (
     <header
       className={`fixed inset-x-0 top-0 z-50 border-b transition-[background-color,border-color] duration-300 ${
-        solid ? "border-line bg-night-950/85 backdrop-blur-md" : "border-transparent bg-transparent"
+        solid ? "border-line bg-white/90 backdrop-blur-md" : "border-transparent bg-transparent"
       }`}
     >
       <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-6 px-[max(5vw,16px)] xl:px-0">
@@ -56,7 +56,7 @@ export function Nav() {
             <li key={l.href}>
               <Link
                 href={l.href}
-                className="rounded-full px-4 py-2 text-[0.95rem] font-medium text-muted transition-colors hover:bg-white/[0.06] hover:text-text"
+                className="rounded-full px-4 py-2 text-[0.975rem] font-semibold text-ink-2 transition-colors hover:bg-lav hover:text-ink"
               >
                 {l.label}
               </Link>
@@ -68,12 +68,12 @@ export function Nav() {
           <Button variant="ghost" onClick={() => launch("signin")}>
             Sign in
           </Button>
-          <Button onClick={() => launch("start")}>Get started</Button>
+          <Button variant="lime" onClick={() => launch("start")}>Get started</Button>
         </div>
 
         <button
           type="button"
-          className="ml-auto grid size-11 place-items-center rounded-full border border-line text-text md:hidden"
+          className="ml-auto grid size-11 place-items-center rounded-full border-2 border-line bg-white text-ink md:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
@@ -91,7 +91,7 @@ export function Nav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="h-[calc(100dvh-72px)] overflow-y-auto border-t border-line bg-night-950 px-[max(5vw,16px)] pt-6 pb-10 md:hidden"
+            className="h-[calc(100dvh-72px)] overflow-y-auto border-t border-line bg-white px-[max(5vw,16px)] pt-6 pb-10 md:hidden"
           >
             <ul className="flex flex-col">
               {links.map((l, i) => (
@@ -104,7 +104,7 @@ export function Nav() {
                   <Link
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className="block border-b border-line py-4 font-display text-[1.75rem] font-semibold text-lav-50"
+                    className="block border-b border-line py-4 font-display text-[1.75rem] font-bold tracking-[-0.02em] text-ink"
                   >
                     {l.label}
                   </Link>
@@ -123,7 +123,7 @@ export function Nav() {
               </Button>
               <Button
                 size="lg"
-                variant="secondary"
+                variant="outline"
                 onClick={() => {
                   setOpen(false);
                   launch("signin");
