@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+/*
+ * MIMO design tokens
+ * Night-sky ground, lavender/periwinkle body colour (Mimo's own), icy eye-light
+ * and a blush accent used sparingly.
+ */
+@theme {
+  --color-night-950: #05071a;
+  --color-night-900: #090c24;
+  --color-night-850: #0d1130;
+  --color-night-800: #12173d;
+  --color-night-700: #1b2154;
+
+  --color-lav-50: #f6f3ff;
+  --color-lav-100: #ece6ff;
+  --color-lav-200: #d8cdff;
+  --color-lav-300: #c2b2ff;
+  --color-peri-400: #929dff;
+  --color-violet-500: #7a62ff;
+  --color-violet-600: #5a44de;
+  --color-violet-800: #2e2290;
+  --color-ice-200: #cff3ff;
+  --color-ice-400: #7fd4ff;
+  --color-blush-300: #ff9fc9;
+
+  --color-text: #eef0ff;
+  --color-muted: #b3b9dc;
+  --color-subtle: #8c93bd;
+  --color-line: rgb(194 178 255 / 0.14);
+
+  --font-display: var(--font-gabarito), ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1.75rem;
+  --radius-chip: 0.75rem;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-float: float 6s var(--ease-in-out) infinite;
+  --animate-twinkle: twinkle 4s ease-in-out infinite;
+  --animate-orbit: orbit 14s linear infinite;
+  --animate-drift: drift 18s var(--ease-in-out) infinite alternate;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-14px);
+    }
+  }
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: 0.25;
+    }
+    50% {
+      opacity: 0.9;
+    }
+  }
+  @keyframes orbit {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateX(-8%);
+    }
+    to {
+      transform: translateX(8%);
+    }
+  }
+}
+
+:root {
+  color-scheme: dark;
+  --mimo-body: linear-gradient(135deg, #e7dfff 0%, #c2b2ff 38%, #929dff 72%, #7a62ff 100%);
+}
+
+* {
+  min-width: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  background: var(--color-night-950);
+}
+
+body {
+  background: var(--color-night-950);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+::selection {
+  background: var(--color-lav-300);
+  color: var(--color-night-950);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lav-300);
+  outline-offset: 3px;
+  border-radius: 10px;
+}
+
+dialog::backdrop {
+  background: rgb(5 7 26 / 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
