@@ -41,15 +41,12 @@
     vo(2.02, "meet");            // title words rise
     vo(4.05, "one");             // Mimo alone, before the crew pops in
     vo(6.4, "lot");              // "lot" lands on the scribble → "lot of"
-    vo(8.1, "focus");            // spotlight on Pebble (Focused)
-    vo(9.4, "focusA");
+    vo(8.1, "focus");            // spotlight on Pebble (Focused): question and answer in one take
     vo(11.0, "creative");        // spotlight on Flick (Playful)
-    vo(12.3, "creativeA");
     vo(T.caption1, "ask");       // caption "Ask anything."
     vo(T.caption2, "vibe");      // caption "Pick a vibe."
     vo(T.word - 0.05, "mimo");   // wordmark types in
-    vo(T.tagline, "your");       // tagline "Your AI, your way."
-    vo(T.tagline + 0.85, "way");
+    vo(T.tagline, "way");        // tagline "Your AI, your way."
   }
 
   const MSG1 = "Plan my week";

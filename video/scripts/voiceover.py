@@ -26,15 +26,12 @@ LINES = {
     "meet": "Meet your new favourite AI.",
     "one": "One AI.",
     "lot": "A lot of personality.",
-    "focus": "Need to focus?",
-    "focusA": "There's a Mimo for that.",
-    "creative": "Feeling creative?",
-    "creativeA": "There's one for that too.",
+    "focus": "Need to focus? There's a Mimo for that.",
+    "creative": "Feeling creative? There's one for that too.",
     "ask": "Ask anything.",
     "vibe": "Pick a vibe.",
     "mimo": "Mimo.",
-    "your": "Your AI,",
-    "way": "your way.",
+    "way": "Your AI, your way.",
 }
 
 out = Path(__file__).resolve().parent.parent / "assets" / "vo"
