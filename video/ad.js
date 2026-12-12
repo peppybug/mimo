@@ -285,7 +285,9 @@
   const rowOrder = ["nib", "wedge", "bean", "flick", "drip", "pebble", "mimo", "moon", "puddle", "lemon", "boot", "peanut", "scoop", "tofu"];
   const wordmark = Words(scene5, [["m", "i", "m", "o"]], { x: 0, y: 0, fs: L.lock.fs, style: { letterSpacing: "-0.05em" } });
   wordmark.box.querySelectorAll(".line")[0].childNodes.forEach((n) => n.nodeType === 3 && (n.textContent = "")); // no spaces between letters
-  const tagline = Words(scene5, [["Meet", "your", "new", "favorite", "AI."]], { x: 0, y: 0, fs: L.lock.tagFs, align: "center", width: W, cls: "body", style: { fontWeight: 700 } });
+  // In the voice-over cut the end line is the one the voice says.
+  const TAG = window.TIMELINE.VO_MODE ? ["Your", "AI,", "your", "way."] : ["Meet", "your", "new", "favorite", "AI."];
+  const tagline = Words(scene5, [TAG], { x: 0, y: 0, fs: L.lock.tagFs, align: "center", width: W, cls: "body", style: { fontWeight: 700 } });
   const url = el("div", "abs", scene5, { fontFamily: "Unbounded", fontWeight: 600, fontSize: L.lock.urlFs + "px", color: INK, background: LIME, borderRadius: "999px", padding: "0.5em 1.1em", whiteSpace: "nowrap", letterSpacing: "-0.01em" });
   url.textContent = "peppybug.github.io/mimo";
 
@@ -353,6 +355,20 @@
     return blinkAt(ph, period - 0.2);
   };
 
+  // Voice-over cut: the crew-scene hold spotlights Pebble ("Need to focus?"), then Flick ("Feeling creative?").
+  const HOLD = T.spot1 != null;
+  const SPOT_ON = { pebble: ["spot1", "spot2"], flick: ["spot2", "spotEnd"] };
+  function spotlight(t, id) {
+    if (!HOLD) return { op: 1, k: 1, e: 0 };
+    const d = E.inOutCubic(prog(t, T.spot1, T.spot1 + 0.3)) * (1 - E.inOutCubic(prog(t, T.spotEnd, T.spotEnd + 0.35)));
+    let e = 0;
+    if (SPOT_ON[id]) { const [a, b] = SPOT_ON[id]; e = E.outBack(prog(t, T[a], T[a] + 0.45), 2.2) * (1 - E.inOutCubic(prog(t, T[b], T[b] + 0.3))); }
+    const rest = d * (1 - clamp(e));
+    return { op: 1 - 0.55 * rest, k: 1 - 0.05 * rest + 0.14 * e, e };
+  }
+  /** Where a creature looks during the hold: towards whoever is in the spotlight. */
+  const spotLook = (x) => HOLD ? [[T.spot1 + 0.05, clamp((L.crew.pebble.x - x) / 60, -6, 6), 1], [T.spot2 + 0.05, clamp((L.crew.flick.x - x) / 60, -6, 6), -1], [T.spotEnd, 0, 0]] : [];
+
   function render(t) {
     const H0 = L.hero;
     const inScene1 = t < T.iris + 0.05;
@@ -411,8 +427,14 @@
         [T.crewHop1, T.crewHop2].forEach((th) => (st = merge(st, hop(t, th, 0.4, 0.22 * M0.size))));
         if (t >= T.crewHop1 - 0.1) mood = "happy";
       }
-      mimo.set({ x: pos[0], y: pos[1], size, ...st, mood, lx: lk[0], ly: lk[1], blink });
-      chips.mimo.set(pos[0], pos[1] + 22, E.outBack(prog(t, T.crewText2, T.crewText2 + 0.4)));
+      const ms = spotlight(t, "mimo");
+      let mlk = lk;
+      if (HOLD && t >= T.spot1) {
+        mlk = look(t, [[0, lk[0], lk[1]], ...spotLook(L.crewMimo.x)]);
+        mood = t < T.spotEnd ? "hi" : "happy";
+      }
+      mimo.set({ x: pos[0], y: pos[1], size, ...st, mood, lx: mlk[0], ly: mlk[1], blink, scale: ms.k, op: t < T.dive ? ms.op : 1 });
+      chips.mimo.set(pos[0], pos[1] + 22, E.outBack(prog(t, T.crewText2, T.crewText2 + 0.4)), ms.op);
 
       // crew
       crewIds.forEach((id, i) => {
@@ -424,9 +446,23 @@
         const idle = Math.sin((t - t0) * 2.4 + i) * 0.012;
         let m = t < t0 + 0.45 ? "surprised" : "hi";
         if (t >= T.crewHop1 - 0.1) m = "happy";
-        const l = look(t, [[t0 + 0.5, (L.crewMimo.x - P.x) / 90, -1], [T.scribble, -3, -5]]);
-        crew[id].set({ x: P.x, y: P.y, size: P.size, scale: s, rot: (1 - s) * (i % 2 ? 20 : -20), dy: cs.dy, sx: cs.sx * (1 - idle), sy: cs.sy * (1 + idle), mood: m, lx: l[0], ly: l[1], blink: idleBlink(t, i + 3) });
-        chips[id].set(P.x, P.y + 22, E.outBack(prog(t, t0 + 0.12, t0 + 0.5)));
+        const sp = spotlight(t, id);
+        let rot = (1 - s) * (i % 2 ? 20 : -20);
+        if (HOLD && t >= T.spot1 - 0.1) {
+          m = "hi";
+          if (id === "pebble" && t >= T.spot1 + 0.1 && t < T.pebbleHop - 0.1) m = "thinking";
+          if (id === "pebble") { cs = merge(cs, hop(t, T.pebbleHop, 0.42, 0.3 * P.size)); if (t >= T.pebbleHop - 0.1 && t < T.spot2 + 0.2) m = "happy"; }
+          if (id === "flick") {
+            if (t >= T.spot2 && t < T.spot2 + 0.35) m = "surprised";
+            else if (t >= T.spot2 + 0.35 && t < T.spotEnd + 0.3) m = t >= T.flickHop2 + 0.5 ? "wink" : "happy";
+            rot += 16 * wob(t, T.flickSpin, 2.6, 3.2);
+            [T.flickHop, T.flickHop2].forEach((th) => (cs = merge(cs, hop(t, th, 0.4, 0.3 * P.size))));
+          }
+          if (t >= T.spotEnd + 0.1) m = "happy";
+        }
+        const l = look(t, [[t0 + 0.5, (L.crewMimo.x - P.x) / 90, -1], [T.scribble, -3, -5], ...(sp.e > 0.5 ? [] : spotLook(P.x))]);
+        crew[id].set({ x: P.x, y: P.y, size: P.size, scale: s * sp.k, rot, dy: cs.dy, sx: cs.sx * (1 - idle), sy: cs.sy * (1 + idle), mood: m, lx: l[0], ly: l[1], blink: idleBlink(t, i + 3), op: sp.op });
+        chips[id].set(P.x, P.y + 22, E.outBack(prog(t, t0 + 0.12, t0 + 0.5)) * (1 + 0.18 * sp.e), sp.op);
       });
 
       // type
@@ -576,7 +612,7 @@
       freeSwash.set(E.inOutCubic(prog(t, T.swash2, T.swash2 + 0.34)) * (t < T.freeOut + 0.1 ? 1 : 0));
       noCard.words.forEach((w, i) => wordState(w, t, T.noCard + i * 0.05, T.freeOut + 0.05));
       wordmark.words.forEach((w, i) => wordState(w, t, T.word + i * 0.08, null, 0.5));
-      tagline.words.forEach((w, i) => wordState(w, t, T.tagline + i * 0.06, null));
+      tagline.words.forEach((w, i) => wordState(w, t, window.TIMELINE.VO_MODE ? T.tagline + (i < 2 ? i * 0.15 : 0.85 + (i - 2) * 0.15) : T.tagline + i * 0.06, null));
       const us = E.outBack(prog(t, T.url, T.url + 0.45), 2);
       show(url, t >= T.url);
       url.style.transform = `scale(${us})`;

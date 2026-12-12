@@ -355,14 +355,46 @@ for c in CUES:
     lead = 0.0
     add(sfx, t0 - lead, sig, pan=pan, gain=g)
 
+# ---------------- voice-over ----------------
+# Clips from assets/vo (24 kHz mono, see voiceover.py) placed at the times timeline.js gives.
+# The music ducks about 7 dB under the voice and the effects about 4 dB, with soft ramps, so the words sit on top.
+vo = np.zeros(N)
+duck = np.zeros(N)
+for v in data.get("vo") or []:
+    with wave.open(f"{data['voDir']}/{v['clip']}.wav") as w:
+        sr = w.getframerate()
+        x = np.frombuffer(w.readframes(w.getnframes()), "<i2") / 32768.0
+    if sr != SR:  # exact band-limited resample by zero-padding the spectrum
+        X = np.fft.rfft(x)
+        n = int(round(len(x) * SR / sr))
+        Y = np.zeros(n // 2 + 1, complex)
+        Y[: len(X)] = X
+        x = np.fft.irfft(Y, n) * (SR / sr)
+    x = x / (np.sqrt(np.mean(x[np.abs(x) > 0.02] ** 2)) + 1e-9) * 0.2  # same speech level for every clip
+    i = int(round(v["t"] * SR))
+    seg = x[: max(0, N - i)]
+    vo[i : i + len(seg)] += seg
+    a, b = max(0, i - int(0.12 * SR)), min(N, i + len(seg) + int(0.1 * SR))
+    duck[a:b] = 1.0
+if np.any(duck):
+    k = int(0.15 * SR)  # smooth the gate into ramps
+    duck = np.convolve(duck, np.ones(k) / k, mode="same")
+    music *= 1 - 0.55 * duck
+    sfx *= 1 - 0.38 * duck
+
 # ---------------- mix + master ----------------
 mix = 0.55 * music + 0.9 * sfx
+if np.any(vo):
+    # put the voice on top of the bed: scale it against the bed's level, not the other way round
+    bed_rms = np.sqrt(np.mean(mix ** 2)) + 1e-9
+    mix = mix / bed_rms * 0.1 + vo[None, :] * 1.0
 fade = np.ones(N)
 k = int(0.5 * SR)
 fade[-k:] = np.linspace(1, 0, k) ** 2
 mix *= fade
 mix /= np.max(np.abs(mix)) + 1e-9
-mix = np.tanh(1.5 * mix) / np.tanh(1.5) * 0.95
+drive = 0.9 if np.any(vo) else 1.5  # gentler saturation when a voice is in the mix
+mix = np.tanh(drive * mix) / np.tanh(drive) * 0.95
 
 with wave.open(sys.argv[2], "wb") as w:
     w.setnchannels(2)

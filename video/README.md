@@ -1,6 +1,7 @@
 # MIMO brand spot
 
-A 23.5 s ad for MIMO. Two cuts, both 60 fps: `mimo-ad-9x16.mp4` (1080×1920) and `mimo-ad-16x9.mp4` (1920×1080).
+A 23.5 s ad for MIMO. Three cuts, all 60 fps: `mimo-ad-9x16.mp4` (1080×1920), `mimo-ad-16x9.mp4` (1920×1080), and
+`mimo-ad-16x9-vo.mp4` (1920×1080, 29.5 s, with the voice-over).
 The concept, the beat-by-beat storyboard and the motion rules are in [STORYBOARD.md](STORYBOARD.md).
 
 There are no new dependencies. The spot is an HTML composition with a deterministic
@@ -19,6 +20,7 @@ There are no new dependencies. The spot is an HTML composition with a determinis
 | `ad.html` | Loads the brand fonts, `assets/creatures.js`, the timeline and the composition. |
 | `assets/creatures.js` | Generated from the site's `src/components/mascot/creatures.ts`, so the mascots are the real ones. |
 | `scripts/audio.py` | Music and sound effects, synthesised from `out/cues.json`. |
+| `scripts/voiceover.py` | Generates the voice-over clips in `assets/vo/` with Kokoro-82M, an open, local voice model. The clips are committed, so rendering never needs it. |
 | `scripts/render.mjs` | The renderer: 4 parallel Playwright workers feed FFmpeg, then it mixes the audio and muxes. |
 
 ## Commands
@@ -42,6 +44,10 @@ node video/scripts/render.mjs --format 16x9                           # 16:9 →
 ```
 
 ```bash
+node video/scripts/render.mjs --format 16x9 --vo                      # 16:9 with voice-over → video/out/mimo-ad-16x9-vo.mp4
+```
+
+```bash
 node video/scripts/render.mjs --audio-only                            # just rebuild the soundtrack
 ```
 
@@ -49,3 +55,13 @@ To preview a single frame in a browser, open `video/ad.html?t=12.4`, or add `&fo
 
 To retime the spot, edit `timeline.js`. The picture and the sound both read from it, so they stay in sync.
 To adjust the 16:9 framing, edit `LAYOUTS.L16` in `ad.js`.
+
+## Voice-over cut
+
+`--vo` (or `?vo=1` in the browser) turns on the voice-over version:
+- A 6 s hold is added in the crew scene. Pebble gets the spotlight for "Need to focus?" and Flick for "Feeling creative?".
+- Everything after the hold shifts by 6 s, which keeps it on the beat.
+- The end tagline changes to the spoken line, "Your AI, your way."
+
+The line timings are in `window.VO` in `timeline.js`. The music ducks under the voice automatically.
+To change a line or the voice, edit `scripts/voiceover.py` and re-run it. The setup steps are at the top of that file.

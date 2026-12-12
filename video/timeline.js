@@ -25,6 +25,33 @@
     freeOut: 18.0, row: 18.05, blinkWave: 19.0, merge: 19.45, mergeEnd: 20.0,
     word: 20.5, tagline: 21.0, url: 21.4, finalHop: 22.0, wink: 22.7,
   };
+  // Voice-over cut (?vo=1): a 6 s (3-bar) hold in the crew scene, before the dive, makes room
+  // for "Need to focus? … Feeling creative? …". Everything after it shifts by HOLD, so beats stay on the grid.
+  const VO_MODE = new URLSearchParams(location.search).has("vo");
+  const VO = [];
+  if (VO_MODE) {
+    const at = 7.95, HOLD = 6;
+    for (const k in T) if (k !== "popStep" && T[k] >= at) T[k] += HOLD;
+    Object.assign(T, {
+      holdStart: at, holdEnd: at + HOLD,
+      spot1: 8.0, pebbleHop: 10.0, spot2: 10.85, flickSpin: 11.5, flickHop: 12.5, flickHop2: 13.0, spotEnd: 13.45,
+    });
+    // Each clip starts at t (s). Lines sit on the picture that says or shows the same thing.
+    const vo = (t, clip) => VO.push({ t: +t.toFixed(3), clip });
+    vo(2.02, "meet");            // title words rise
+    vo(4.05, "one");             // Mimo alone, before the crew pops in
+    vo(6.4, "lot");              // "lot" lands on the scribble → "lot of"
+    vo(8.1, "focus");            // spotlight on Pebble (Focused)
+    vo(9.4, "focusA");
+    vo(11.0, "creative");        // spotlight on Flick (Playful)
+    vo(12.3, "creativeA");
+    vo(T.caption1, "ask");       // caption "Ask anything."
+    vo(T.caption2, "vibe");      // caption "Pick a vibe."
+    vo(T.word - 0.05, "mimo");   // wordmark types in
+    vo(T.tagline, "your");       // tagline "Your AI, your way."
+    vo(T.tagline + 0.85, "way");
+  }
+
   const MSG1 = "Plan my week";
   const MSG2 = "Make it fun";
   const CHAR = 0.05;
@@ -50,6 +77,16 @@
   cue(T.scribble, "scribble", { dur: 0.3 });
   cue(T.lotOf, "ding", { note: 12 });
   [T.crewHop1, T.crewHop2].forEach((t, i) => cue(t + 0.4, "boing", { note: i * 5, gain: 0.8 }));
+
+  if (VO_MODE) {
+    cue(T.spot1, "whoosh", { dur: 0.3, dir: "up", gain: 0.5 });
+    cue(T.spot1 + 0.05, "pop", { note: 0, pan: -0.4, gain: 0.6 });
+    cue(T.pebbleHop + 0.4, "boing", { note: 0, pan: -0.4, gain: 0.7 });
+    cue(T.spot2, "whoosh", { dur: 0.3, dir: "up", gain: 0.5 });
+    cue(T.spot2 + 0.05, "pop", { note: 7, pan: -0.7, gain: 0.6 });
+    cue(T.flickSpin, "swish", { dur: 0.35, gain: 0.6 });
+    [T.flickHop, T.flickHop2].forEach((t, i) => cue(t + 0.4, "boing", { note: 7 + i * 5, pan: -0.7, gain: 0.7 }));
+  }
 
   cue(T.dive, "whoosh", { dur: 0.6, dir: "in" });
   cue(T.iris, "thump", { gain: 0.8 });
@@ -85,6 +122,7 @@
   cue(T.finalHop + 0.4, "chime");
   cue(T.wink, "blip", { gain: 0.6 });
 
-  window.TIMELINE = { T, MSG1, MSG2, CHAR };
+  window.TIMELINE = { T, MSG1, MSG2, CHAR, VO_MODE };
+  window.VO = VO;
   window.CUES = C;
 })();
