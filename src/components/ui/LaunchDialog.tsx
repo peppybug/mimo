@@ -2,25 +2,29 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
-import { Mimo, type Expression } from "@/components/mascot/Mimo";
+import { Creature, type Mood } from "@/components/mascot/Creature";
+import type { CrewId } from "@/components/mascot/creatures";
 import { Button } from "./Button";
 
 export type LaunchKind = "start" | "signin" | "social";
 
-const copy: Record<LaunchKind, { title: string; body: string; face: Expression }> = {
+const copy: Record<LaunchKind, { title: string; body: string; who: CrewId; face: Mood }> = {
   start: {
     title: "You found us early!",
     body: "The MIMO app isn't open yet. This site is a first look at what we're building, and sign-up opens soon.",
+    who: "mimo",
     face: "happy",
   },
   signin: {
     title: "Accounts aren't open yet",
     body: "There's nothing to sign in to just yet. When MIMO opens, you'll be able to create a free account right here.",
-    face: "wink",
+    who: "pebble",
+    face: "surprised",
   },
   social: {
-    title: "Mimo's still setting up its profiles",
-    body: "Our social channels go live with the app. Until then, Mimo is practising its best posts.",
+    title: "The crew is still setting up its profiles",
+    body: "Our social channels go live with the app. Until then, Flick is practising its best posts.",
+    who: "flick",
     face: "thinking",
   },
 };
@@ -61,7 +65,7 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
           >
             <X className="size-5" strokeWidth={2.25} />
           </button>
-          <Mimo expression={c.face} track={false} className="mx-auto -mt-16 h-36 w-auto" label="" />
+          <Creature id={c.who} mood={c.face} className="mx-auto -mt-16 h-32 w-auto" label="" />
           <h2 id="launch-title" className="mt-3 text-center text-[1.6rem] leading-tight font-bold text-ink">
             {c.title}
           </h2>

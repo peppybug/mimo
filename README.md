@@ -1,6 +1,6 @@
 # MIMO
 
-Landing page for **MIMO**, a free AI assistant with a little personality. Its mascot, Mimo, is an original character: a speech-bubble creature with a lime sprout.
+Landing page for **MIMO**, a free AI assistant with a little personality. Its mascots are a family of original abstract creatures: flat shapes with two mismatched ink eyes. The lead, Mimo, is a small head balanced on a bigger body.
 
 ![MIMO hero](docs/hero.png)
 
@@ -21,10 +21,10 @@ This first milestone is the marketing site only. There is no chatbot, authentica
 | lav | `#F5F0FF` | Alternate sections, panels |
 | purple | `#A78BFA` | Mimo's body |
 | purple-strong | `#8055E8` | Final CTA, strong moments |
-| lime | `#C6FF00` | Primary buttons, sprout, highlights. Fill only, always with ink on top |
+| lime | `#C6FF00` | Primary buttons, Pebble's eyes, the final CTA band, highlights. Fill only, always with ink on top |
 | ink | `#201633` | Text |
 
-The three mascot concepts explored before choosing Mimo are in `docs/mascot-concepts.png`.
+Mascot explorations are in `docs/`: `mascot-concepts.png` and `mascot-concepts-v3.png` (earlier directions) and `mascot-family-v4.png` (the 14-creature family the final crew was picked from).
 
 ## Run it
 
@@ -41,22 +41,27 @@ npm run lint
 src/
   app/                    layout, home page, /privacy, /terms, icon.svg
   components/
-    mascot/Mimo.tsx       the SVG mascot: 8 expressions, 4 props, blink, eye tracking, sprout animations
+    mascot/creatures.ts   shapes, colours, faces and profiles for all 14 creatures
+    mascot/Creature.tsx   renders one creature: 4 moods, body squash/tilt/stretch, blink, eye tracking
     ui/                   Button, Logo, LaunchDialog (placeholder flow for every CTA)
     site/                 Nav, Hero, Shapes, Features, MeetMimo, FreeAI, FinalCta, Footer, LegalPage
 ```
 
-### Using Mimo
+### The crew and the family
+
+The **crew** are the five characters people meet every day in MIMO, one per personality:
+Mimo (friendly, the lead and the logo), Pebble (focused), Flick (playful), Moon (calm) and Boot (go-getter).
+The **extended family** (Nib, Wedge, Bean, Drip, Puddle, Lemon, Peanut, Scoop, Tofu) appear on the landing page.
 
 ```tsx
-<Mimo expression="thinking" />                 // hi | happy | wink | curious | thinking | surprised | sleepy | love
-<Mimo expression="love" prop="heart" />        // props: pencil | heart | tag | speed
-<Mimo expression="thinking" />                 // the sprout spins: use as a loading indicator
-<Mimo expression="hi" float={false} shadow={false} label="" />  // static and decorative (hidden from screen readers)
+<Creature id="mimo" mood="thinking" />        // moods: hi | happy | thinking | surprised
+<Creature id="pebble" mood="thinking" crop /> // crop: tight framing for avatars, icons and loaders
+<Creature id="flick" track label="Flick" />   // track: eyes follow the pointer; label makes it an image with a name
+<Creature id="boot" blink={false} label="" /> // decorative and static (label "" hides it from screen readers)
 ```
 
 ## Accessibility
 
-- Text colour pairs meet WCAG AA contrast (the lowest is about 4.8:1, white on the purple CTA)
+- Text colour pairs meet WCAG AA contrast (ink on lime for the final CTA)
 - Visible focus rings, a skip link, 44px touch targets, and a native `<dialog>` with focus trapping and Escape to close
-- `prefers-reduced-motion` turns off bobbing, blinking, eye tracking, sprout animations and the CSS animations
+- `prefers-reduced-motion` turns off bobbing, blinking, eye tracking, body squash and the CSS animations

@@ -1,13 +1,13 @@
 "use client";
 
 import { Check } from "lucide-react";
-import { Mimo } from "@/components/mascot/Mimo";
+import { Creature } from "@/components/mascot/Creature";
 import { Button } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
 
 const included = [
   "Everyday conversations with MIMO",
-  "Every one of Mimo's personalities",
+  "The whole crew: every personality",
   "Help with writing, ideas and plans",
   "No credit card to sign up",
 ];
@@ -31,15 +31,16 @@ export function FreeAI() {
           </p>
         </div>
 
-        {/* Plan, with Mimo hanging off the edge */}
+        {/* Plan, with Mimo and Boot perched on the edge */}
         <div className="relative mx-auto w-full max-w-[28rem] pt-16">
           <div className="relative rounded-[40px] bg-lav p-8 sm:p-10">
-            <div className="absolute -top-20 -right-1 w-36 rotate-6 sm:-right-10 sm:w-48">
-              <Mimo expression="wink" prop="tag" track={false} label="Mimo holding a $0 price tag" className="h-auto w-full" />
+            <div aria-hidden className="absolute right-2 bottom-full flex translate-y-[14%] items-end sm:-right-6">
+              <Creature id="boot" mood="happy" track className="-mr-4 w-20 -rotate-6 sm:w-24" label="" />
+              <Creature id="mimo" mood="happy" track className="w-28 rotate-6 sm:w-36" label="" />
             </div>
             <p className="font-display text-[0.875rem] font-bold text-purple-deep">Free plan</p>
             <p className="mt-3 flex items-baseline gap-2">
-              <span className="font-display text-[4.5rem] leading-none font-extrabold tracking-[-0.04em]">$0</span>
+              <span className="text-[4.75rem] leading-none font-black tracking-[-0.04em]">$0</span>
               <span className="font-medium text-ink-2">to get started</span>
             </p>
             <ul className="mt-8 space-y-3.5">

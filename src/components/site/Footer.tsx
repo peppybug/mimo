@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
-import { Mimo } from "@/components/mascot/Mimo";
+import { Creature } from "@/components/mascot/Creature";
 import { useLaunch } from "@/components/ui/LaunchDialog";
 
 const links = [
@@ -72,11 +72,14 @@ export function Footer() {
             ))}
           </ul>
         </div>
-        {/* Giant wordmark with Mimo peeking over it */}
+        {/* Giant wordmark with two of the crew perched on it */}
         <div aria-hidden className="relative mt-16 select-none">
           <p className="text-center font-display text-[clamp(5rem,24vw,22rem)] leading-[0.8] font-extrabold tracking-[-0.06em] text-lav">mimo</p>
-          <div className="absolute top-[-34%] right-[7%] w-[16%] min-w-16 rotate-12">
-            <Mimo expression="wink" track={false} shadow={false} label="" className="h-auto w-full" />
+          <div className="absolute top-[-30%] right-[6%] w-[14%] min-w-14 rotate-6">
+            <Creature id="mimo" mood="happy" label="" className="h-auto w-full" />
+          </div>
+          <div className="absolute top-[-6%] left-[10%] w-[10%] min-w-10 -rotate-12">
+            <Creature id="pebble" label="" className="h-auto w-full" />
           </div>
         </div>
         <p className="mt-8 text-sm text-ink-3">© 2026 MIMO.</p>

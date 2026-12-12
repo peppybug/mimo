@@ -2,18 +2,25 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Mimo, type Expression } from "@/components/mascot/Mimo";
+import { Creature, type Mood } from "@/components/mascot/Creature";
+import type { CrewId } from "@/components/mascot/creatures";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
-import { Blob, Squiggle } from "./Shapes";
+import { Blob } from "./Shapes";
 
-const boops: { e: Expression; line: string }[] = [
-  { e: "hi", line: "Hi! I’m Mimo." },
-  { e: "happy", line: "Ooh, a visitor!" },
-  { e: "curious", line: "What are we making today?" },
-  { e: "wink", line: "Ask me anything. Well, almost." },
-  { e: "surprised", line: "Boop! That tickles." },
-  { e: "love", line: "Okay, I like you already." },
+const boops: { mood: Mood; crew: Mood; line: string }[] = [
+  { mood: "hi", crew: "hi", line: "Hi! I’m Mimo." },
+  { mood: "happy", crew: "happy", line: "Ooh, a visitor! Say hi, everyone." },
+  { mood: "thinking", crew: "thinking", line: "What are we making today?" },
+  { mood: "surprised", crew: "surprised", line: "Boop! That tickles." },
+  { mood: "happy", crew: "hi", line: "We’re the crew. One of us for every mood." },
+];
+
+const friends: { id: CrewId; place: string; rotate: number }[] = [
+  { id: "flick", place: "top-[14%] left-[2%] w-[22%]", rotate: -8 },
+  { id: "pebble", place: "bottom-[4%] left-[0%] w-[26%]", rotate: 6 },
+  { id: "moon", place: "top-[38%] right-[-2%] w-[22%]", rotate: 10 },
+  { id: "boot", place: "bottom-[0%] right-[10%] w-[22%]", rotate: -4 },
 ];
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -72,30 +79,42 @@ export function Hero() {
           </motion.p>
         </div>
 
-        {/* Mimo's corner */}
+        {/* Mimo and the crew */}
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 90, damping: 14, delay: 0.2 }}
-          className="relative mx-auto mt-6 w-full max-w-[min(560px,92vw)] lg:mt-0 lg:mr-0"
+          className="relative mx-auto mt-6 aspect-square w-full max-w-[min(560px,92vw)] lg:mt-0 lg:mr-0"
         >
-          <Blob className="animate-spin-slow absolute inset-[2%] h-[96%] w-[96%] text-lav-2" />
-          <Blob variant={2} className="absolute inset-[16%] h-[68%] w-[68%] text-lav-3/70" />
-          <Squiggle className="animate-bob absolute top-[6%] left-[4%] w-16 text-purple-strong [--r:-12deg]" />
-          <span aria-hidden className="animate-bob-slow absolute right-[6%] bottom-[18%] size-7 rounded-full bg-lime" />
-          <span aria-hidden className="animate-bob absolute top-[20%] right-[2%] size-3.5 rounded-full bg-purple-strong [animation-delay:-2s]" />
+          <Blob className="animate-spin-slow absolute inset-[4%] h-[92%] w-[92%] text-lav" />
+
+          {/* The rest of the crew hangs around and reacts with Mimo */}
+          {friends.map((f, n) => (
+            <motion.div
+              key={f.id}
+              aria-hidden
+              initial={{ opacity: 0, y: 24, rotate: 0 }}
+              animate={{ opacity: 1, y: 0, rotate: f.rotate }}
+              transition={{ type: "spring", stiffness: 140, damping: 12, delay: 0.5 + n * 0.09 }}
+              className={`absolute ${f.place}`}
+            >
+              <div className="animate-bob" style={{ animationDelay: `${-n * 1.3}s` }}>
+                <Creature id={f.id} mood={boop.crew} track className="h-auto w-full" label="" />
+              </div>
+            </motion.div>
+          ))}
 
           <button
             type="button"
             onClick={() => setI((n) => (n + 1) % boops.length)}
-            className="relative block w-full cursor-pointer rounded-[48px] p-[8%] focus-visible:outline-offset-[-12px]"
-            aria-label="Boop Mimo to see another expression"
+            className="absolute inset-x-[22%] top-[20%] bottom-[10%] cursor-pointer rounded-[40px] focus-visible:outline-offset-[-4px]"
+            aria-label="Boop Mimo"
           >
-            <Mimo expression={boop.e} className="relative mx-auto h-auto w-full" label="" />
+            <Creature id="mimo" mood={boop.mood} track className="h-full w-full" label="" />
           </button>
 
           {/* Speech bubble */}
-          <div className="pointer-events-none absolute top-[3%] right-[4%] sm:right-[8%]" aria-live="polite">
+          <div className="pointer-events-none absolute top-[2%] right-[0%] sm:right-[4%]" aria-live="polite">
             <AnimatePresence mode="wait">
               <motion.p
                 key={boop.line}
@@ -103,27 +122,13 @@ export function Hero() {
                 animate={{ opacity: 1, y: 0, scale: 1, rotate: 3 }}
                 exit={{ opacity: 0, y: -8, scale: 0.9 }}
                 transition={{ type: "spring", stiffness: 320, damping: 18 }}
-                className="max-w-[14rem] rounded-[22px] rounded-bl-[6px] bg-ink px-4 py-3 font-display text-[0.95rem] leading-snug font-semibold text-white shadow-[0_12px_24px_-12px_rgb(32_22_51/0.5)]"
+                className="max-w-[13rem] rounded-[22px] rounded-bl-[6px] bg-ink px-4 py-3 font-display text-[0.95rem] leading-snug font-semibold text-white shadow-[0_12px_24px_-12px_rgb(32_22_51/0.5)]"
               >
                 {boop.line}
               </motion.p>
             </AnimatePresence>
             <p className="mt-2 hidden text-right text-sm font-medium text-ink-3 sm:block">Tap Mimo to say hi</p>
           </div>
-
-          {/* Prompt stickers */}
-          <p
-            aria-hidden
-            className="animate-bob-slow absolute bottom-[14%] -left-[2%] hidden rounded-2xl bg-white px-4 py-2.5 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(32_22_51/0.35)] [--r:-4deg] sm:block"
-          >
-            Plan my week
-          </p>
-          <p
-            aria-hidden
-            className="animate-bob absolute right-[10%] bottom-[3%] hidden rounded-2xl bg-white px-4 py-2.5 text-[0.95rem] font-semibold text-ink shadow-[0_10px_30px_-12px_rgb(32_22_51/0.35)] [--r:3deg] [animation-delay:-1.5s] sm:block"
-          >
-            Explain black holes, simply
-          </p>
         </motion.div>
       </div>
     </section>

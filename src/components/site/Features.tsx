@@ -3,7 +3,8 @@
 import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight } from "lucide-react";
-import { Mimo, type Expression, type Prop } from "@/components/mascot/Mimo";
+import { Creature, type Mood } from "@/components/mascot/Creature";
+import { CREW, PROFILES, type CrewId } from "@/components/mascot/creatures";
 import { Blob } from "./Shapes";
 
 /* ---------- Story panel: conversations ---------- */
@@ -34,7 +35,7 @@ function Conversations() {
               </p>
             ) : (
               <div key={i} className="flex items-end gap-2">
-                <Mimo expression={i === 1 ? "happy" : "wink"} track={false} float={false} shadow={false} label="" className="size-11 shrink-0" />
+                <Creature id="mimo" mood={i === 1 ? "happy" : "hi"} crop label="" className="size-11 shrink-0" />
                 <p className="max-w-[82%] rounded-[22px] rounded-bl-[6px] bg-white px-4 py-3 text-ink shadow-[0_8px_24px_-14px_rgb(32_22_51/0.3)]">
                   {m.t}
                 </p>
@@ -50,26 +51,13 @@ function Conversations() {
 
 /* ---------- Sticker features ---------- */
 
-function Sticker({
-  expression,
-  prop,
-  blob,
-  tint,
-  children,
-}: {
-  expression: Expression;
-  prop?: Prop;
-  blob: 1 | 2 | 3;
-  tint: string;
-  children?: ReactNode;
-}) {
+function Sticker({ id, mood = "hi", blob, tint }: { id: CrewId; mood?: Mood; blob: 1 | 2 | 3; tint: string }) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[15rem]">
       <Blob variant={blob} className={`absolute inset-0 h-full w-full ${tint}`} />
-      <div className="absolute inset-[12%] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-2 group-hover:-rotate-3">
-        <Mimo expression={expression} prop={prop} track={false} label="" className="h-full w-full" />
+      <div className="absolute inset-[14%] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:-translate-y-2 group-hover:-rotate-3">
+        <Creature id={id} mood={mood} label="" className="h-full w-full" />
       </div>
-      {children}
     </div>
   );
 }
@@ -86,39 +74,41 @@ function Item({ title, children, art, className = "" }: { title: string; childre
   );
 }
 
-const personas: { name: string; e: Expression; line: string }[] = [
-  { name: "Cheerful", e: "happy", line: "Let’s do this! Here’s a plan, with snack breaks built in." },
-  { name: "Focused", e: "thinking", line: "Three steps. No fluff. Start with the first one." },
-  { name: "Curious", e: "curious", line: "Ooh, why do you think that is? Let’s dig in." },
-  { name: "Playful", e: "wink", line: "Sure thing. I’ll just add a little flair." },
-];
+const personas: CrewId[] = ["mimo", "pebble", "flick", "moon", "boot"];
+const personaMood: Record<CrewId, Mood> = { mimo: "happy", pebble: "thinking", flick: "happy", moon: "hi", boot: "surprised" };
 
 function Personalities() {
-  const [p, setP] = useState(personas[0]);
+  const [p, setP] = useState<CrewId>("mimo");
   return (
     <article className="group grid items-center gap-8 rounded-[40px] border-2 border-line p-6 sm:grid-cols-[0.9fr_1.1fr] sm:p-10 lg:col-span-2">
       <div className="relative">
-        <Sticker expression={p.e} blob={3} tint="text-lime" />
+        <Sticker id={p} mood={personaMood[p]} blob={3} tint="text-lav" />
       </div>
       <div>
         <h3 className="text-[1.375rem] leading-tight font-bold">Multiple AI personalities</h3>
-        <p className="mt-2.5 text-ink-2">Pick the vibe that suits the moment, from calm and focused to wonderfully silly.</p>
+        <p className="mt-2.5 text-ink-2">
+          Pick the vibe that suits the moment. Every personality comes with its own little face, from calm and focused to
+          wonderfully silly.
+        </p>
         <div role="group" aria-label="Choose a personality" className="mt-6 flex flex-wrap gap-2">
-          {personas.map((x) => (
+          {personas.map((id) => (
             <button
-              key={x.name}
+              key={id}
               type="button"
-              aria-pressed={p.name === x.name}
-              onClick={() => setP(x)}
-              className="min-h-11 rounded-full border-2 border-line bg-white px-4 font-display text-[0.8125rem] font-semibold text-ink-2 transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 hover:border-lav-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              aria-pressed={p === id}
+              onClick={() => setP(id)}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full border-2 border-line bg-white py-1 pr-4 pl-1.5 font-display text-[0.8125rem] font-semibold text-ink-2 transition-[transform,background-color,border-color,color] duration-200 hover:-translate-y-0.5 hover:border-lav-3 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
-              {x.name}
+              <span className="grid size-8 place-items-center rounded-full bg-white">
+                <Creature id={id} crop blink={false} label="" className="size-6" />
+              </span>
+              {PROFILES[id].vibe}
             </button>
           ))}
         </div>
         <AnimatePresence mode="wait">
           <motion.p
-            key={p.name}
+            key={p}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
@@ -126,7 +116,7 @@ function Personalities() {
             aria-live="polite"
             className="mt-5 min-h-[3.2em] rounded-[22px] rounded-tl-[6px] bg-lav px-4 py-3 font-medium text-ink"
           >
-            “{p.line}”
+            <span className="font-display text-[0.8125rem] font-bold text-purple-deep">{CREW[p].name}: </span>“{PROFILES[p].line}”
           </motion.p>
         </AnimatePresence>
       </div>
@@ -156,9 +146,9 @@ export function Features() {
           <Personalities />
           <article className="group flex flex-col justify-between gap-6 rounded-[40px] bg-ink p-8 text-white sm:p-10">
             <div className="relative mx-auto aspect-square w-full max-w-[13rem]">
-              <Blob variant={2} className="absolute inset-0 h-full w-full text-purple-strong" />
-              <div className="absolute inset-[12%] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:translate-x-3">
-                <Mimo expression="happy" prop="speed" track={false} label="" className="h-full w-full" />
+              <Blob variant={2} className="absolute inset-0 h-full w-full text-white/10" />
+              <div className="absolute inset-[14%] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:translate-x-3 group-hover:-rotate-6">
+                <Creature id="boot" mood="happy" label="" className="h-full w-full" />
               </div>
             </div>
             <div>
@@ -169,13 +159,13 @@ export function Features() {
         </div>
 
         <div className="mt-20 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
-          <Item title="Creative assistance" art={<Sticker expression="happy" prop="pencil" blob={1} tint="text-lav-2" />}>
+          <Item title="Creative assistance" art={<Sticker id="flick" mood="happy" blob={1} tint="text-lav" />}>
             <p>Stories, names, captions, plans and poems. Bring a spark of an idea and MIMO will help you turn it into something.</p>
           </Item>
-          <Item title="A friendly AI companion" className="lg:mt-16" art={<Sticker expression="love" prop="heart" blob={2} tint="text-[#ffe3f1]" />}>
+          <Item title="A friendly AI companion" className="lg:mt-16" art={<Sticker id="moon" mood="happy" blob={2} tint="text-[#ffe3e3]" />}>
             <p>Patient, kind and never judgy, even when it&apos;s your third question about the same thing.</p>
           </Item>
-          <Item title="Free access" art={<Sticker expression="wink" prop="tag" blob={3} tint="text-lav-2" />}>
+          <Item title="Free access" art={<Sticker id="pebble" blob={3} tint="text-[#f2ffcc]" />}>
             <p>Start chatting without a credit card. Fair-use limits keep MIMO free and fast for everyone.</p>
             <a
               href="#pricing"
