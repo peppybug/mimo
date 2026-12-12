@@ -31,9 +31,21 @@ Mascot explorations are in `docs/`: `mascot-concepts.png` and `mascot-concepts-v
 ```bash
 npm install
 npm run dev        # http://localhost:3000
-npm run build && npm start
+npm run build      # static site in out/
+npx serve out      # preview the build locally
 npm run lint
 ```
+
+## Deploy (GitHub Pages)
+
+The site is a static export (`output: "export"` in `next.config.ts`), so it needs no server.
+`.github/workflows/static.yml` builds it and publishes `out/` to GitHub Pages on every push to the default branch,
+or when run manually from the Actions tab.
+
+- Live at https://peppybug.github.io/mimo/
+- The workflow passes the Pages sub-path (`/mimo`) to the build as `NEXT_PUBLIC_BASE_PATH`. On a custom domain it is empty automatically.
+- Static export doesn't support Cache Components or Partial Prefetching, so both are off.
+- In the repository's Settings → Pages, **Source** must be **GitHub Actions**.
 
 ## Structure
 
