@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The ad video is a separate render project (see video/README.md)
+    "video/**",
   ]),
 ]);
 

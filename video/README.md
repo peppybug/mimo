@@ -1,0 +1,51 @@
+# MIMO brand spot
+
+A 23.5 s ad for MIMO. The 9:16 cut is the deliverable (1080×1920, 60 fps): `mimo-ad-9x16.mp4`.
+The concept, the beat-by-beat storyboard and the motion rules are in [STORYBOARD.md](STORYBOARD.md).
+
+There are no new dependencies. The spot is an HTML composition with a deterministic
+`window.renderFrame(t)`. The pipeline is:
+
+1. Playwright, which is already installed, screenshots each frame.
+2. FFmpeg encodes the frames into a video.
+3. A numpy script synthesises the soundtrack from the same timeline as the picture.
+
+## Files
+
+| File | What it is |
+| --- | --- |
+| `timeline.js` | The single source of truth: every beat time plus the sound cues (`window.CUES`). |
+| `ad.js` | The composition: scenes, creatures, the chat UI and the lockup. `LAYOUTS.L9` holds the 9:16 layout and `LAYOUTS.L16` the 16:9 layout. |
+| `ad.html` | Loads the brand fonts, `assets/creatures.js`, the timeline and the composition. |
+| `assets/creatures.js` | Generated from the site's `src/components/mascot/creatures.ts`, so the mascots are the real ones. |
+| `scripts/audio.py` | Music and sound effects, synthesised from `out/cues.json`. |
+| `scripts/render.mjs` | The renderer: 4 parallel Playwright workers feed FFmpeg, then it mixes the audio and muxes. |
+
+## Commands
+
+Run these from the repo root. Each one needs FFmpeg, Python 3 with numpy, and Node 22 or later.
+
+```bash
+node --experimental-strip-types video/scripts/export-creatures.mts   # after changing creatures.ts
+```
+
+```bash
+node video/scripts/render.mjs --stills 0,4,9.6,16.5,21.5             # preview PNGs in video/out/
+```
+
+```bash
+node video/scripts/render.mjs                                         # 9:16 → video/out/mimo-ad-9x16.mp4
+```
+
+```bash
+node video/scripts/render.mjs --format 16x9                           # 16:9 → video/out/mimo-ad-16x9.mp4
+```
+
+```bash
+node video/scripts/render.mjs --audio-only                            # just rebuild the soundtrack
+```
+
+To preview a single frame in a browser, open `video/ad.html?t=12.4`, or add `&format=16x9` for the wide layout.
+
+To retime the spot, edit `timeline.js`. The picture and the sound both read from it, so they stay in sync.
+To adjust the 16:9 framing, edit `LAYOUTS.L16` in `ad.js`.

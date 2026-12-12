@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# video renders (final cut is copied to video/mimo-ad-9x16.mp4)
+/video/out/
