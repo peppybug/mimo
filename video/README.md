@@ -1,6 +1,6 @@
 # MIMO brand spot
 
-A 23.5 s ad for MIMO. The 9:16 cut is the deliverable (1080×1920, 60 fps): `mimo-ad-9x16.mp4`.
+A 23.5 s ad for MIMO. Two cuts, both 60 fps: `mimo-ad-9x16.mp4` (1080×1920) and `mimo-ad-16x9.mp4` (1920×1080).
 The concept, the beat-by-beat storyboard and the motion rules are in [STORYBOARD.md](STORYBOARD.md).
 
 There are no new dependencies. The spot is an HTML composition with a deterministic
