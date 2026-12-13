@@ -17,6 +17,8 @@ export const metadata: Metadata = {
     description: "Powerful AI, a little personality, and a whole lot of possibilities. Free to get started.",
     type: "website",
   },
+  // Google Search Console ownership of https://peppybug.github.io/mimo/ (needed for Google sign-in branding)
+  verification: { google: "iU_coBAQBsayUam66RZ5cu_3VciUMEjaGoOTYgS42x0" },
 };
 
 export const viewport: Viewport = {
