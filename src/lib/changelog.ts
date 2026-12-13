@@ -1,11 +1,27 @@
+import { authConfigured } from "@/lib/supabase";
+
 /**
  * The public changelog. Newest first. Add an entry whenever something visible ships.
  * tag: "new" for something you can now see or do, "improved" for changes to something that existed, "fixed" for bugs.
  */
 export type Change = { tag: "new" | "improved" | "fixed"; text: string };
-export type Release = { date: string; iso: string; title: string; summary: string; changes: Change[] };
+export type Release = { date: string; iso: string; title: string; summary: string; changes: Change[]; needsAccounts?: true };
 
-export const CHANGELOG: Release[] = [
+const ALL: Release[] = [
+  {
+    date: "13 December 2026",
+    iso: "2026-12-13",
+    title: "Free MIMO accounts",
+    needsAccounts: true,
+    summary: "Create your free account now, pick your crew member, and be ready the moment the chat opens.",
+    changes: [
+      { tag: "new", text: "Sign up with your email (or Google, where available). No card, no trial, just MIMO Free." },
+      { tag: "new", text: "Email confirmation, password reset and a secure password change that checks it's really you." },
+      { tag: "new", text: "Your account page: choose a display name and crew avatar, see your plan, sign out everywhere." },
+      { tag: "new", text: "Delete your account yourself, any time, with a clear list of what goes and what stays." },
+      { tag: "improved", text: "Updated Privacy Policy, Cookie Policy and Terms to cover accounts." },
+    ],
+  },
   {
     date: "13 December 2026",
     iso: "2026-12-13",
@@ -85,3 +101,6 @@ export const CHANGELOG: Release[] = [
     changes: [{ tag: "new", text: "Landing page introducing MIMO: a free AI assistant with a little personality." }],
   },
 ];
+
+/** Releases that depend on accounts only show once the build is connected to Supabase. */
+export const CHANGELOG = ALL.filter((r) => !r.needsAccounts || authConfigured);

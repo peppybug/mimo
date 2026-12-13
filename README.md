@@ -4,7 +4,9 @@ Landing page for **MIMO**, a free AI assistant with a little personality. Its ma
 
 ![MIMO hero](docs/hero.png)
 
-This first milestone is the marketing site only. There is no chatbot, authentication or backend yet. Every call to action opens an honest "not open yet" dialog instead of a dead link or a fake sign-up form.
+The site has the marketing pages plus **free MIMO accounts** (sign-up, email confirmation, sign-in, password reset, account page, account deletion) on Supabase Auth. The chat app itself isn't built yet, and there is no billing: everyone is on MIMO Free. While the Supabase variables aren't set, account calls to action fall back to an honest "not open yet" dialog.
+
+**Accounts: setup, security model and tests are in [docs/AUTH.md](docs/AUTH.md).**
 
 ## Stack
 
@@ -12,6 +14,7 @@ This first milestone is the marketing site only. There is no chatbot, authentica
 - Tailwind CSS v4: design tokens live in `src/app/globals.css` under `@theme`
 - Motion (Framer Motion) for animation, Lucide for utility icons
 - Fonts: Unbounded (display) and Figtree (body) via `next/font`
+- Supabase (`@supabase/supabase-js`) for accounts; schema in `supabase/migrations/`, email templates in `supabase/templates/`
 
 ## Brand
 
@@ -46,12 +49,17 @@ or when run manually from the Actions tab.
 - The workflow passes the Pages sub-path (`/mimo`) to the build as `NEXT_PUBLIC_BASE_PATH`. On a custom domain it is empty automatically.
 - Static export doesn't support Cache Components or Partial Prefetching, so both are off.
 - In the repository's Settings → Pages, **Source** must be **GitHub Actions**.
+- Accounts turn on when the repository variables `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (and optionally `NEXT_PUBLIC_AUTH_GOOGLE`) are set. See [docs/AUTH.md](docs/AUTH.md).
 
 ## Structure
 
 ```
 src/
   app/                    home, /pricing, /labs, /life, /about, /support, /changelog, /privacy, /terms, /cookies, 404, sitemap, robots
+                          accounts: /signup, /signin, /forgot-password, /reset-password, /verify-email, /auth/confirm, /auth/callback, /account, /goodbye
+  lib/supabase.ts         the browser Supabase client (public URL + publishable key only)
+  lib/auth/               redirect validation and friendly error messages
+  components/auth/        AuthProvider (session + profile), form UI, nav account menu, page components
   lib/site.ts             contact email, team name, "last updated" date for the legal pages
   lib/changelog.ts        the public changelog: add an entry whenever something visible ships
   components/

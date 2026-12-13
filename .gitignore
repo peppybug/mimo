@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,3 +43,7 @@ next-env.d.ts
 
 # video renders (final cut is copied to video/mimo-ad-9x16.mp4)
 /video/out/
+
+# Supabase local stack state
+/supabase/.temp/
+/supabase/.branches/

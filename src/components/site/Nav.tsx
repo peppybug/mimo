@@ -6,8 +6,7 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
-import { Button } from "@/components/ui/Button";
-import { useLaunch } from "@/components/ui/LaunchDialog";
+import { MobileAuth, NavAuth } from "@/components/auth/AccountMenu";
 
 const links = [
   { href: "/pricing/", label: "Pricing" },
@@ -23,7 +22,6 @@ const more = [
 ];
 
 export function Nav() {
-  const launch = useLaunch();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const path = usePathname();
@@ -77,10 +75,7 @@ export function Nav() {
         </ul>
 
         <div className="ml-auto hidden items-center gap-2 lg:flex">
-          <Button variant="ghost" onClick={() => launch("signin")}>
-            Sign in
-          </Button>
-          <Button variant="lime" onClick={() => launch("start")}>Get started</Button>
+          <NavAuth />
         </div>
 
         <button
@@ -125,25 +120,7 @@ export function Nav() {
               ))}
             </ul>
             <div className="mt-8 grid gap-3">
-              <Button
-                size="lg"
-                onClick={() => {
-                  setOpen(false);
-                  launch("start");
-                }}
-              >
-                Get started — it&apos;s free
-              </Button>
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={() => {
-                  setOpen(false);
-                  launch("signin");
-                }}
-              >
-                Sign in
-              </Button>
+              <MobileAuth close={() => setOpen(false)} />
             </div>
           </motion.div>
         )}

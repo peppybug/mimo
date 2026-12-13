@@ -26,6 +26,7 @@ type Plan = {
   check: string;
   muted: string;
   cta: string;
+  kind: "start" | "plus" | "pro";
   variant: "lime" | "ink" | "outline" | "white";
 };
 
@@ -50,6 +51,7 @@ const plans: Plan[] = [
     check: "bg-lime text-ink",
     muted: "text-ink-2",
     cta: "Start for free",
+    kind: "start",
     variant: "ink",
   },
   {
@@ -73,6 +75,7 @@ const plans: Plan[] = [
     check: "bg-lav-2 text-purple-deep",
     muted: "text-ink-2",
     cta: "Get Plus",
+    kind: "plus",
     variant: "lime",
   },
   {
@@ -95,6 +98,7 @@ const plans: Plan[] = [
     check: "bg-lime text-ink",
     muted: "text-white/75",
     cta: "Get Pro",
+    kind: "pro",
     variant: "white",
   },
 ];
@@ -168,7 +172,7 @@ export default function Pricing() {
                 <span className="text-[3.5rem] leading-none font-black tracking-[-0.04em]">{p.price}</span>
                 {p.per && <span className={`font-medium ${p.muted}`}>{p.per}</span>}
               </p>
-              <LaunchButton variant={p.variant} size="lg" className="mt-7 w-full">
+              <LaunchButton kind={p.kind} variant={p.variant} size="lg" className="mt-7 w-full">
                 {p.cta}
               </LaunchButton>
               <ul className="mt-8 space-y-3">

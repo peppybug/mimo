@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/Button";
-import { useLaunch } from "@/components/ui/LaunchDialog";
+import { useLaunch, type LaunchKind } from "@/components/ui/LaunchDialog";
 
 /** A button that opens the "MIMO isn't open yet" dialog. For use on server pages. */
 export function LaunchButton({
@@ -10,7 +10,9 @@ export function LaunchButton({
   variant,
   size,
   className,
+  kind = "start",
 }: {
+  kind?: LaunchKind;
   children: ReactNode;
   variant?: "lime" | "ink" | "outline" | "white";
   size?: "md" | "lg";
@@ -18,7 +20,7 @@ export function LaunchButton({
 }) {
   const launch = useLaunch();
   return (
-    <Button variant={variant} size={size} className={className} onClick={() => launch("start")}>
+    <Button variant={variant} size={size} className={className} onClick={() => launch(kind)}>
       {children}
     </Button>
   );

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <body style="margin:0;background:#F5F0FF;padding:32px 12px">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:28px">
+      <tr><td style="padding:32px 32px 8px">
+        <table role="presentation" cellspacing="0" cellpadding="0"><tr>
+          <td style="width:34px;height:34px;background:#8055E8;border-radius:12px"></td>
+          <td style="padding-left:10px;font-family:Arial,Helvetica,sans-serif;font-weight:900;font-size:24px;color:#201633;letter-spacing:-1px">mimo</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:8px 32px 0">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+          <tr><td style="padding:16px 0 8px;font-family:Arial,Helvetica,sans-serif;font-weight:800;font-size:26px;line-height:1.2;color:#201633">Reset your password</td></tr>
+          <tr><td style="padding:0 0 20px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.55;color:#4A3F60">Someone, hopefully you, asked to reset the password for your MIMO account. Choose a new one below.</td></tr>
+          <tr><td style="padding:8px 0 24px"><a href="{{ .SiteURL }}/auth/confirm/?token_hash={{ .TokenHash }}&type=recovery" style="display:inline-block;background:#C6FF00;color:#201633;font-family:Arial,Helvetica,sans-serif;font-weight:700;font-size:16px;text-decoration:none;padding:14px 26px;border-radius:999px">Choose a new password</a></td></tr>
+          
+          <tr><td style="padding:0 0 28px;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.55;color:#6B6182">This link expires in 1 hour and works once. If you didn't ask for this, ignore this email: your password stays the same.</td></tr>
+        </table>
+      </td></tr>
+    </table>
+    <p style="max-width:520px;margin:16px auto 0;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6B6182">MIMO · Made in the EU by the MIMO team</p>
+  </body>
+</html>

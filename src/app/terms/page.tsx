@@ -37,11 +37,29 @@ const sections: Section[] = [
     title: "MIMO today",
     body: (
       <p>
-        MIMO is in development. Right now this website introduces MIMO and its characters. The assistant itself and user
-        accounts aren&apos;t available yet. Features shown on the site describe what we&apos;re building and may change
-        before launch. When the app opens, we&apos;ll update these terms and ask you to accept them when you create an
-        account.
+        MIMO is in development. Right now this website introduces MIMO and its characters, and you can create a free
+        account. The assistant itself isn&apos;t available yet. Features shown on the site describe what we&apos;re building
+        and may change before launch. When the app opens, we&apos;ll update these terms and tell you before the changes
+        apply to your account.
       </p>
+    ),
+  },
+  {
+    id: "accounts",
+    title: "Your account",
+    body: (
+      <>
+        <p>A MIMO account is free. To create one you need to be at least 16 and give an email address you can access.</p>
+        <ul>
+          <li>Keep your password to yourself, and tell us at once if you think someone else got into your account.</li>
+          <li>One person per account. Don&apos;t create accounts for someone else without their permission, or in bulk.</li>
+          <li>You&apos;re responsible for what happens in your account, unless it&apos;s our fault.</li>
+        </ul>
+        <p>
+          You can delete your account at any time from your account page. We may suspend or close an account that breaks
+          these terms or puts MIMO or other people at risk. Except in urgent cases, we&apos;ll tell you why first.
+        </p>
+      </>
     ),
   },
   {

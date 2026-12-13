@@ -35,7 +35,8 @@ const sections: Section[] = [
     title: "The short version",
     body: (
       <ul>
-        <li>The MIMO app isn&apos;t open yet. This website has no accounts, no sign-up forms and no newsletter.</li>
+        <li>You can create a free MIMO account. We keep only what an account needs: your email, a hashed password and the name and avatar you choose.</li>
+        <li>The MIMO chat app isn&apos;t open yet, so there are no conversations to store. There&apos;s no newsletter.</li>
         <li>We don&apos;t use analytics, advertising or tracking cookies, and we don&apos;t sell personal data.</li>
         <li>Our hosting provider records technical data such as IP addresses to keep the site running and secure.</li>
         <li>If you email us, we use your message only to reply and help you.</li>
@@ -74,15 +75,35 @@ const sections: Section[] = [
     ),
   },
   {
-    id: "app",
-    title: "The MIMO app",
+    id: "account",
+    title: "Your MIMO account",
     body: (
-      <p>
-        Accounts and the chat app aren&apos;t available yet, so we don&apos;t process any account or conversation data. Before
-        they open, we&apos;ll update this policy to explain exactly what the app collects, how long we keep it and which
-        providers help us run it. We will not use your conversations for advertising, and we will not sell your personal
-        data.
-      </p>
+      <>
+        <p>When you create an account, we process:</p>
+        <ul>
+          <li>your email address, to sign you in, confirm it&apos;s really yours and send account emails (confirmation, password reset, security notices);</li>
+          <li>your password, which is stored only as a one-way hash. Nobody at MIMO can see it;</li>
+          <li>the display name and avatar you pick, and your plan (MIMO Free for everyone today);</li>
+          <li>when you created the account, confirmed your email, agreed to our terms and last signed in;</li>
+          <li>if you sign in with Google, the name and email Google shares with us;</li>
+          <li>technical data the sign-in service records for security, such as IP addresses in its logs.</li>
+        </ul>
+        <p>
+          Legal basis: providing the account you asked for (Article 6(1)(b) GDPR), and our legitimate interest in keeping
+          accounts secure and preventing abuse (Article 6(1)(f)).
+        </p>
+        <p>
+          To keep you signed in, your browser stores a session token (see the <Link href="/cookies/">Cookie Policy</Link>).
+          You can delete your account at any time from your account page. That removes your account and profile straight
+          away; see &ldquo;How long we keep data&rdquo; for what can remain for a short time.
+        </p>
+        <h3>The chat app</h3>
+        <p>
+          The chat app isn&apos;t available yet, so we don&apos;t process any conversation data. Before it opens, we&apos;ll
+          update this policy to explain exactly what it collects. We will not use your conversations for advertising, and
+          we will not sell your personal data.
+        </p>
+      </>
     ),
   },
   {
@@ -98,6 +119,13 @@ const sections: Section[] = [
               GitHub Privacy Statement
             </A>
             ).
+          </li>
+          <li>
+            <strong>Supabase, Inc.</strong> runs our account sign-in and the database that holds your profile (see the{" "}
+            <A href="https://supabase.com/privacy">Supabase Privacy Policy</A>). We store this data in an EU data centre.
+          </li>
+          <li>
+            <strong>Google LLC</strong>, only if you choose &ldquo;Continue with Google&rdquo;, to confirm who you are.
           </li>
           <li>
             <strong>Cloudflare, Inc.</strong> routes email sent to our address.
@@ -118,7 +146,7 @@ const sections: Section[] = [
     title: "International transfers",
     body: (
       <p>
-        GitHub, Cloudflare and Google are based in the United States, so personal data may be processed outside the
+        GitHub, Supabase, Cloudflare and Google are based in the United States, so personal data may be processed outside the
         European Economic Area. These transfers rely on the EU–US Data Privacy Framework where the provider is certified
         under it, or on the European Commission&apos;s Standard Contractual Clauses.
       </p>
@@ -130,6 +158,8 @@ const sections: Section[] = [
     body: (
       <ul>
         <li>Emails and support conversations: until your request is resolved, then up to 12 months, unless we need them longer to deal with a legal claim.</li>
+        <li>Your account and profile: for as long as you keep your account. When you delete it, they&apos;re removed immediately.</li>
+        <li>After deletion: our providers&apos; security logs and encrypted backups can still contain your data for a limited time (normally up to 90 days) until they&apos;re overwritten. Emails you sent us follow the support rule above.</li>
         <li>Hosting logs: kept by GitHub for the period set out in its own privacy statement.</li>
         <li>Your cookie choice: on your device for 12 months, or until you clear your browser storage.</li>
       </ul>
@@ -162,8 +192,9 @@ const sections: Section[] = [
     title: "Security",
     body: (
       <p>
-        The site is served only over HTTPS, and we keep the personal data we handle to a minimum. Only the MIMO team has access
-        to our support inbox.
+        The site is served only over HTTPS, and we keep the personal data we handle to a minimum. Passwords are stored only
+        as hashes, database rules make sure each account can read and change only its own profile, and only the MIMO team
+        has access to our support inbox and account systems.
       </p>
     ),
   },

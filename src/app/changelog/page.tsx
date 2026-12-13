@@ -4,6 +4,7 @@ import { Creature } from "@/components/mascot/Creature";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { PageHero, PageTransition } from "@/components/site/Page";
 import { ButtonLink } from "@/components/ui/Button";
+import { authConfigured } from "@/lib/supabase";
 import { CHANGELOG, type Change } from "@/lib/changelog";
 import type { CreatureId } from "@/components/mascot/creatures";
 
@@ -35,7 +36,7 @@ export default function Changelog() {
             <Creature id="mimo" mood="thinking" label="" className="h-20 w-auto shrink-0 self-start sm:self-center" />
             <div className="flex-1">
               <p className="font-display text-[0.75rem] font-bold tracking-wide text-lime uppercase">In the works</p>
-              <p className="mt-1 text-xl font-semibold">The MIMO app and free accounts.</p>
+              <p className="mt-1 text-xl font-semibold">{authConfigured ? "The MIMO chat app." : "The MIMO app and free accounts."}</p>
               <p className="mt-1 text-white/75">That&apos;s the big one. It will show up here the day it&apos;s ready.</p>
             </div>
             <ButtonLink href="/support/" variant="lime" className="self-start sm:self-center">

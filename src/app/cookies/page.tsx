@@ -54,6 +54,22 @@ const sections: Section[] = [
               <td>Remembers your cookie choice</td>
               <td>12 months, or until you clear it</td>
             </tr>
+            <tr>
+              <td>
+                <code>mimo-auth</code>
+              </td>
+              <td>Local storage, strictly necessary</td>
+              <td>Keeps you signed in to your MIMO account. Only set when you sign in</td>
+              <td>Until you sign out (the token inside renews itself while you use MIMO)</td>
+            </tr>
+            <tr>
+              <td>
+                <code>mimo-auth-code-verifier</code>
+              </td>
+              <td>Local storage, strictly necessary</td>
+              <td>A one-time security code that protects sign-in links and Google sign-in</td>
+              <td>Removed once the sign-in finishes</td>
+            </tr>
           </tbody>
         </table>
       </div>

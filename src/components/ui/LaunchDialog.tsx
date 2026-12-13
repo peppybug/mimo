@@ -5,8 +5,11 @@ import { X } from "lucide-react";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import type { CrewId } from "@/components/mascot/creatures";
 import { Button } from "./Button";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { authConfigured } from "@/lib/supabase";
 
-export type LaunchKind = "start" | "signin" | "social";
+export type LaunchKind = "start" | "signin" | "social" | "plus" | "pro";
 
 const copy: Record<LaunchKind, { title: string; body: string; who: CrewId; face: Mood }> = {
   start: {
@@ -20,6 +23,18 @@ const copy: Record<LaunchKind, { title: string; body: string; who: CrewId; face:
     body: "There's nothing to sign in to just yet. When MIMO opens, you'll be able to create a free account right here.",
     who: "pebble",
     face: "surprised",
+  },
+  plus: {
+    title: "MIMO Plus isn't on sale yet",
+    body: "You're on MIMO Free, which already includes everything you need to get going. We'll let you know as soon as Plus opens.",
+    who: "boot",
+    face: "happy",
+  },
+  pro: {
+    title: "MIMO Pro isn't on sale yet",
+    body: "You're on MIMO Free, which already includes everything you need to get going. We'll let you know as soon as Pro opens.",
+    who: "pebble",
+    face: "happy",
   },
   social: {
     title: "The crew is still setting up its profiles",
@@ -39,10 +54,25 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [kind, setKind] = useState<LaunchKind>("start");
 
-  const open = useCallback((k: LaunchKind) => {
-    setKind(k);
-    ref.current?.showModal();
-  }, []);
+  const router = useRouter();
+  const { status } = useAuth();
+
+  /*
+   * With accounts switched on, the calls to action go to the real flows: Get started → sign up (or your account),
+   * Sign in → sign in, Get Plus/Pro → sign up for Free first (paid plans aren't on sale yet). Without them, a dialog
+   * explains that MIMO isn't open yet.
+   */
+  const open = useCallback(
+    (k: LaunchKind) => {
+      const signedIn = status === "signedIn";
+      if (authConfigured && k === "start") return router.push(signedIn ? "/account/" : "/signup/");
+      if (authConfigured && k === "signin") return router.push(signedIn ? "/account/" : "/signin/");
+      if (authConfigured && (k === "plus" || k === "pro") && !signedIn) return router.push(`/signup/?plan=${k}`);
+      setKind(k);
+      ref.current?.showModal();
+    },
+    [router, status],
+  );
   const close = () => ref.current?.close();
   const c = copy[kind];
 

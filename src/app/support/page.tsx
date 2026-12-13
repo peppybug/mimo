@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { authConfigured } from "@/lib/supabase";
 import { Bug, Lightbulb, ShieldCheck } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import type { CreatureId } from "@/components/mascot/creatures";
@@ -29,8 +30,14 @@ const faq: QA[] = [
     q: "When can I start using MIMO?",
     a: (
       <p>
-        Soon! The app and accounts aren&apos;t open yet. This website is a first look at what we&apos;re building. Keep an eye
-        on the <Link href="/changelog/">changelog</Link>: launch will be the first thing you see there.
+        {authConfigured ? (
+          <>
+            Soon! You can already <Link href="/signup/">create your free account</Link>, and the chat app opens next.
+          </>
+        ) : (
+          <>Soon! The app and accounts aren&apos;t open yet. This website is a first look at what we&apos;re building.</>
+        )}{" "}
+        Keep an eye on the <Link href="/changelog/">changelog</Link>: launch will be the first thing you see there.
       </p>
     ),
   },

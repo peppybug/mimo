@@ -44,6 +44,12 @@ jobs:
           # "/mimo" on https://peppybug.github.io/mimo/, empty on a custom domain
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_TELEMETRY_DISABLED: 1
+          # Accounts (Supabase). Public values only: set them under
+          # Settings > Secrets and variables > Actions > Variables. While they
+          # are empty the site builds fine and shows "Accounts open soon".
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+          NEXT_PUBLIC_AUTH_GOOGLE: ${{ vars.NEXT_PUBLIC_AUTH_GOOGLE }}
 
       - name: Upload site
         uses: actions/upload-pages-artifact@v3
