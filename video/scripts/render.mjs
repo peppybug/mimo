@@ -4,6 +4,7 @@
 //   node video/scripts/render.mjs --format 16x9        # 16:9 version
 //   node video/scripts/render.mjs --format 16x9 --vo   # 16:9 with the voice-over (29.5 s cut)
 //   node video/scripts/render.mjs --stills 0,2.5,9.6   # preview PNGs only
+//   node video/scripts/render.mjs --spot labs --format 16x9   # a newer spot from spots/ (luxury, labs)
 //   node video/scripts/render.mjs --audio-only         # just rebuild the soundtrack
 //
 // Every frame is drawn by window.renderFrame(t) in ad.html, so the output is deterministic.
@@ -24,8 +25,12 @@ const workers = Number(args.workers ?? 4);
 const outDir = join(root, "out");
 mkdirSync(outDir, { recursive: true });
 const vo = Boolean(args.vo);
-const name = `${format}${vo ? "-vo" : ""}`;
-const url = `file://${join(root, "ad.html")}?format=${format}${vo ? "&vo=1" : ""}`;
+// --spot luxury|labs renders spots/<name>.js through spot.html; without it, the original launch spot (ad.html)
+const spot = typeof args.spot === "string" ? args.spot : null;
+const name = `${spot ? spot + "-" : ""}${format}${vo ? "-vo" : ""}`;
+const url = spot
+  ? `file://${join(root, "spot.html")}?spot=${spot}&format=${format}`
+  : `file://${join(root, "ad.html")}?format=${format}${vo ? "&vo=1" : ""}`;
 
 const browser = await chromium.launch();
 async function page() {
@@ -52,10 +57,11 @@ if (args.stills) {
 // Export the timeline for the sound design
 const p0 = await page();
 const { T, CUES, VO } = await p0.evaluate(() => ({ T: window.TIMELINE.T, CUES: window.CUES, VO: window.VO }));
-writeFileSync(join(outDir, "cues.json"), JSON.stringify({ T, cues: CUES, vo: VO, voDir: join(root, "assets", "vo") }, null, 1));
+const cuesFile = join(outDir, `cues-${name}.json`);
+writeFileSync(cuesFile, JSON.stringify({ T, cues: CUES, vo: VO, voDir: join(root, "assets", "vo") }, null, 1));
 await p0.close();
 if (args["audio-only"]) {
-  execFileSync("python3", [join(here, "audio.py"), join(outDir, "cues.json"), join(outDir, "soundtrack.wav")], { stdio: "inherit" });
+  execFileSync("python3", [join(here, "audio.py"), cuesFile, join(outDir, `soundtrack-${name}.wav`)], { stdio: "inherit" });
   await browser.close();
   process.exit(0);
 }
@@ -90,9 +96,9 @@ console.log(`\nframes done in ${((Date.now() - t0) / 1000).toFixed(0)}s`);
 // Join segments, add the soundtrack, encode for social
 const list = join(outDir, `segs-${name}.txt`);
 writeFileSync(list, segs.filter(Boolean).map((s) => `file '${s}'`).join("\n"));
-const audio = join(outDir, "soundtrack.wav");
-execFileSync("python3", [join(here, "audio.py"), join(outDir, "cues.json"), audio], { stdio: "inherit" });
-const final = join(outDir, `mimo-ad-${name}.mp4`);
+const audio = join(outDir, `soundtrack-${name}.wav`);
+execFileSync("python3", [join(here, "audio.py"), cuesFile, audio], { stdio: "inherit" });
+const final = join(outDir, spot ? `mimo-${name}.mp4` : `mimo-ad-${name}.mp4`);
 execFileSync("ffmpeg", ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", list, "-i", audio,
   "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-profile:v", "high", "-pix_fmt", "yuv420p",
   "-r", String(fps), "-c:a", "aac", "-b:a", "256k", "-af", "loudnorm=I=-15:TP=-1.0:LRA=9", "-ar", "48000", "-shortest", "-movflags", "+faststart", final], { stdio: "inherit" });

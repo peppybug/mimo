@@ -1,4 +1,26 @@
-# MIMO brand spot
+# MIMO brand spots
+
+| Spot | Length | Files |
+| --- | --- | --- |
+| **Meet your new favorite AI** (launch) | 23.5 s | `mimo-ad-9x16.mp4`, `mimo-ad-16x9.mp4`, `mimo-ad-16x9-vo.mp4` |
+| **Intelligence shouldn't be a luxury** (pricing principle) | 20.5 s | `mimo-luxury-9x16.mp4`, `mimo-luxury-16x9.mp4` |
+| **MIMO Labs: For the curious** | 19.5 s | `mimo-labs-9x16.mp4`, `mimo-labs-16x9.mp4` |
+
+The two newer spots live in `spots/` and are rendered through `spot.html` with the shared toolkit `kit.js`
+(easing, the real creatures, masked type). Each spot file holds its own timeline, sound cues, layouts for both formats
+and its `render(t)`. Render one with `--spot`:
+
+```bash
+node video/scripts/render.mjs --spot luxury --format 16x9
+```
+
+```bash
+node video/scripts/render.mjs --spot labs --stills 2.5,6.4,16.9
+```
+
+Preview a frame in a browser with `video/spot.html?spot=labs&t=6.4&format=16x9`.
+
+## The launch spot
 
 A 23.5 s ad for MIMO. Three cuts, all 60 fps: `mimo-ad-9x16.mp4` (1080×1920), `mimo-ad-16x9.mp4` (1920×1080), and
 `mimo-ad-16x9-vo.mp4` (1920×1080, 29.5 s, with the voice-over).
