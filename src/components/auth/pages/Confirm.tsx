@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { signInMethods } from "@/components/auth/pages/ResetPassword";
 import { AuthShell, Loading, NotConfigured, TextLink } from "@/components/auth/ui";
 import { buttonClass } from "@/components/ui/Button";
 import { authCode } from "@/lib/auth/errors";
@@ -60,8 +61,9 @@ export function Confirm() {
         return setResult(p.type === "email_change" ? { kind: "email-changed" } : { kind: "verified" });
       }
       if (p.code) {
-        const { error } = await sb.auth.exchangeCodeForSession(p.code);
-        if (!error) return recovery ? router.replace("/reset-password/") : setResult({ kind: "verified" });
+        const { data, error } = await sb.auth.exchangeCodeForSession(p.code);
+        // Supabase's default emails don't say which kind of link this was; the session's sign-in method does.
+        if (!error) return recovery || signInMethods(data.session).includes("recovery") ? router.replace("/reset-password/") : setResult({ kind: "verified" });
         // The email was already confirmed by Supabase before redirecting here; only the browser hand-off failed
         // (e.g. the link was opened in another browser). Ask them to sign in.
         const c = authCode(error);
