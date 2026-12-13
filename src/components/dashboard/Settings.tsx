@@ -120,9 +120,17 @@ function ExportData() {
     setBusy(true);
     setError(null);
     const sb = supabase();
-    const [{ data: u, error: ue }, { data: p, error: pe }] = await Promise.all([sb.auth.getUser(), sb.from("profiles").select("*").eq("id", me!.id).maybeSingle()]);
+    const [{ data: u, error: ue }, { data: p, error: pe }, convs, msgs, files, usage] = await Promise.all([
+      sb.auth.getUser(),
+      sb.from("profiles").select("*").eq("id", me!.id).maybeSingle(),
+      // Row-level security limits each of these to the signed-in person's own rows.
+      sb.from("conversations").select("id, title, created_at, updated_at").order("created_at"),
+      sb.from("messages").select("id, conversation_id, role, text, status, model, attachment_ids, created_at").order("created_at"),
+      sb.from("attachments").select("id, name, mime_type, size_bytes, created_at"),
+      sb.from("usage_events").select("kind, provider, model, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, units, cost_usd, estimated, created_at").order("created_at"),
+    ]);
     setBusy(false);
-    if (ue || pe || !u.user) return setError("We couldn't put your data together. Please try again.");
+    if (ue || pe || convs.error || msgs.error || files.error || usage.error || !u.user) return setError("We couldn't put your data together. Please try again.");
     const user = u.user;
     const data = {
       exported_at: new Date().toISOString(),
@@ -135,7 +143,10 @@ function ExportData() {
         sign_in_methods: (user.identities ?? []).map((i) => ({ provider: i.provider, connected_at: i.created_at, email: i.identity_data?.email })),
       },
       profile: p,
-      conversations: [],
+      conversations: convs.data.map((c) => ({ ...c, messages: msgs.data.filter((m) => m.conversation_id === c.id) })),
+      // File contents stay in your private storage; open a conversation to view them.
+      files: files.data,
+      usage: usage.data,
     };
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `mimo-data-${new Date().toISOString().slice(0, 10)}.json` });
@@ -146,7 +157,7 @@ function ExportData() {
   }
   return (
     <div>
-      <p className="text-[0.9375rem] text-ink-2">A copy of everything we store about you, as a JSON file: your login details and your profile.</p>
+      <p className="text-[0.9375rem] text-ink-2">A copy of everything we store about you, as a JSON file: your login details, your profile, your conversations, a list of your files and your usage.</p>
       <Button variant="ink" onClick={run} disabled={busy} className="mt-4">
         <Download className="size-4" aria-hidden /> {busy ? "Preparing…" : "Download my data"}
       </Button>

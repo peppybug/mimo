@@ -119,9 +119,11 @@ const sections: Section[] = [
     title: "Your content",
     body: (
       <p>
-        Anything you send us, such as messages and feedback, stays yours. You give us permission to use it only as far as
-        we need to reply to you, run MIMO and improve it. When the app opens, its terms will explain how this applies to
-        your conversations.
+        Anything you send us, such as messages, files and feedback, stays yours, and so do the answers MIMO writes for you.
+        You give us permission to use your content only as far as we need to reply to you and run MIMO, which includes
+        sending your chat messages and files to the AI provider that writes the answer (see the Privacy Policy). Don&apos;t
+        upload anything you don&apos;t have the right to share. MIMO&apos;s answers are written by AI and can be wrong, so
+        check anything important before relying on it.
       </p>
     ),
   },

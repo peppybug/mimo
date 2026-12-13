@@ -4,9 +4,10 @@ Landing page for **MIMO**, a free AI assistant with a little personality. Its ma
 
 ![MIMO hero](docs/hero.png)
 
-The site has the marketing pages plus **free MIMO accounts** (sign-up, email confirmation, sign-in, password reset, account page, account deletion) on Supabase Auth. The chat app itself isn't built yet, and there is no billing: everyone is on MIMO Free. While the Supabase variables aren't set, account calls to action fall back to an honest "not open yet" dialog.
+The site has the marketing pages, **free MIMO accounts** (sign-up, email confirmation, sign-in, password reset, dashboard, account deletion) on Supabase Auth, and **MIMO Chat** at `/chat/`, in private testing. Chat replies come from a Supabase Edge Function that keeps the model keys server-side and routes between providers. There is no billing: everyone is on MIMO Free. While the Supabase variables aren't set, account calls to action fall back to an honest "not open yet" dialog.
 
-**Accounts: setup, security model and tests are in [docs/AUTH.md](docs/AUTH.md).**
+- **Accounts:** setup, security model and tests are in [docs/AUTH.md](docs/AUTH.md).
+- **AI and chat:** how it works, how to switch it on (keys, deploy, testers), limits, costs and tests are in [docs/AI.md](docs/AI.md). The architecture and roadmap are in [docs/AI-ARCHITECTURE.md](docs/AI-ARCHITECTURE.md).
 
 ## Stack
 
@@ -56,11 +57,17 @@ or when run manually from the Actions tab.
 ```
 src/
   app/                    home, /pricing, /labs, /life, /about, /support, /changelog, /privacy, /terms, /cookies, 404, sitemap, robots
+                          /chat (MIMO Chat, testers only)
                           accounts: /signup, /signin, /forgot-password, /reset-password, /verify-email, /auth/confirm, /auth/callback, /account (dashboard: overview, chats, profile, plan, security, settings), /goodbye
   lib/supabase.ts         the browser Supabase client (public URL + publishable key only)
   lib/auth/               redirect validation and friendly error messages
   components/auth/        AuthProvider (session + profile), form UI, nav account menu, page components
   components/dashboard/   the signed-in dashboard: shell (guard, sidebar, mobile tab bar) and its sections
+  lib/chat.ts             chat data in the browser: conversations, files, the reply stream
+  components/chat/        the chat app and its Markdown/code rendering
+supabase/
+  migrations/             database schema (accounts, chat, usage, model registry)
+  functions/chat/         the chat Edge Function; functions/_shared/ai/ is the provider-independent AI layer
   lib/site.ts             contact email, team name, "last updated" date for the legal pages
   lib/changelog.ts        the public changelog: add an entry whenever something visible ships
   components/

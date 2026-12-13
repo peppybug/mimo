@@ -1,6 +1,13 @@
 # MIMO AI: audit and proposed architecture
 
-Status: **proposal (Phase 1)**. Nothing in this file is built yet unless it says so.
+Status: the Phase 1 audit and proposal, kept for reference. **Built so far:** the Edge Function backend, the provider-independent intelligence layer, and MIMO Chat with usage tracking and limits. See [AI.md](AI.md) for what works, how to switch it on, and the tests.
+
+**Decisions taken by the owner:**
+- **Multi-model:** MIMO combines models from several providers. Each task is routed to the most suitable model by the database's routes, and MIMO is never tied to one provider.
+- **Who can chat:** testers only for now (`profiles.ai_access`). `plan_limits` stays empty until allowances are decided.
+- **Voice:** ElevenLabs Agents as the *voice interface* only, calling MIMO's own endpoint (custom LLM). Text and voice then share one brain, history, memory and tools. The voice provider stays replaceable, so OpenAI Realtime and Gemini Live can be evaluated later. ElevenLabs' current API, pricing and limits are to be verified before building.
+- **Consequential actions** (orders, payments, messages, bookings) always need explicit user confirmation, shown exactly before execution.
+- **Supabase plan:** Free.
 
 ## 1. Audit: what exists today
 

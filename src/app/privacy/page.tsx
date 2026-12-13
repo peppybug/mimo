@@ -36,7 +36,7 @@ const sections: Section[] = [
     body: (
       <ul>
         <li>You can create a free MIMO account. We keep only what an account needs: your email, a hashed password and the name and avatar you choose.</li>
-        <li>The MIMO chat app isn&apos;t open yet, so there are no conversations to store. There&apos;s no newsletter.</li>
+        <li>MIMO Chat is in private testing. If you use it, we store your conversations and the files you attach so you can come back to them, and we send them to the AI provider that writes the answer. You can delete any conversation, or everything, at any time. There&apos;s no newsletter.</li>
         <li>We don&apos;t use analytics, advertising or tracking cookies, and we don&apos;t sell personal data.</li>
         <li>Our hosting provider records technical data such as IP addresses to keep the site running and secure.</li>
         <li>If you email us, we use your message only to reply and help you.</li>
@@ -99,9 +99,26 @@ const sections: Section[] = [
         </p>
         <h3>The chat app</h3>
         <p>
-          The chat app isn&apos;t available yet, so we don&apos;t process any conversation data. Before it opens, we&apos;ll
-          update this policy to explain exactly what it collects. We will not use your conversations for advertising, and
-          we will not sell your personal data.
+          MIMO Chat is open to a small group of testers. When you use it, we process:
+        </p>
+        <ul>
+          <li>your messages and MIMO&apos;s answers, and the titles of your conversations;</li>
+          <li>files you attach (images, PDFs and text files), stored in a private folder only your account can read;</li>
+          <li>
+            usage records for each answer: when it happened, which AI model wrote it, how many tokens it used and what it
+            cost us. We use these to apply fair-use limits and keep costs under control.
+          </li>
+        </ul>
+        <p>
+          We store this so your conversations are available on every device you sign in on (legal basis: performing our
+          contract with you). To write an answer, we send your message, the earlier part of the conversation and the files
+          in it to the AI provider whose model answers (see &ldquo;Who we share data with&rdquo;). The model doesn&apos;t
+          get your email address or password.
+        </p>
+        <p>
+          We don&apos;t read your conversations, except when you ask us to help with a specific problem or when we must to
+          deal with abuse or a legal obligation. We will not use your conversations for advertising, and we will not sell
+          your personal data. Answers are written by AI and can be wrong.
         </p>
       </>
     ),
@@ -132,6 +149,13 @@ const sections: Section[] = [
             <strong>Google LLC</strong>, only if you choose &ldquo;Continue with Google&rdquo;, to confirm who you are.
           </li>
           <li>
+            <strong>Anthropic, PBC</strong> provides the AI models (Claude) that write MIMO Chat&apos;s answers and titles.
+            It receives the content described under &ldquo;The chat app&rdquo; for each answer. Under its commercial terms it
+            doesn&apos;t use this data to train its models (see the{" "}
+            <A href="https://www.anthropic.com/legal/privacy">Anthropic Privacy Policy</A>). If we add models from other AI
+            providers, we&apos;ll list them here first.
+          </li>
+          <li>
             <strong>Cloudflare, Inc.</strong> routes email sent to our address.
           </li>
           <li>
@@ -150,7 +174,7 @@ const sections: Section[] = [
     title: "International transfers",
     body: (
       <p>
-        GitHub, Supabase, Cloudflare and Google are based in the United States, so personal data may be processed outside the
+        GitHub, Supabase, Anthropic, Cloudflare and Google are based in the United States, so personal data may be processed outside the
         European Economic Area. These transfers rely on the EU–US Data Privacy Framework where the provider is certified
         under it, or on the European Commission&apos;s Standard Contractual Clauses.
       </p>
@@ -163,6 +187,7 @@ const sections: Section[] = [
       <ul>
         <li>Emails and support conversations: until your request is resolved, then up to 12 months, unless we need them longer to deal with a legal claim.</li>
         <li>Your account and profile: for as long as you keep your account. When you delete it, they&apos;re removed immediately.</li>
+        <li>Your conversations, attached files and usage records: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately; deleting your account removes all of them. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
         <li>After deletion: our providers&apos; security logs and encrypted backups can still contain your data for a limited time (normally up to 90 days) until they&apos;re overwritten. Emails you sent us follow the support rule above.</li>
         <li>Hosting logs: kept by GitHub for the period set out in its own privacy statement.</li>
         <li>Your cookie choice: on your device for 12 months, or until you clear your browser storage.</li>

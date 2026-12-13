@@ -45,6 +45,8 @@ export type Profile = {
   display_name: string | null;
   avatar: string | null;
   plan: Plan;
+  /** May use MIMO AI (testers). Set by the operator; users can't change it. */
+  ai_access: boolean;
   preferences: Record<string, unknown>;
   created_at: string;
   updated_at: string;

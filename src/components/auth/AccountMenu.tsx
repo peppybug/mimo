@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, LayoutGrid, LogOut, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, LayoutGrid, LogOut, SlidersHorizontal, Sparkles, UserRound, MessageCircle } from "lucide-react";
 import { nameFor, useAuth } from "@/components/auth/AuthProvider";
 import { Creature } from "@/components/mascot/Creature";
 import type { CreatureId } from "@/components/mascot/creatures";
@@ -135,6 +135,11 @@ function AccountMenu() {
               <Link role="menuitem" href="/account/" className={item} onClick={() => setOpen(false)}>
                 <LayoutGrid className="size-4" aria-hidden /> Dashboard
               </Link>
+              {profile?.ai_access && (
+                <Link role="menuitem" href="/chat/" className={item} onClick={() => setOpen(false)}>
+                  <MessageCircle className="size-4" aria-hidden /> Chat with MIMO
+                </Link>
+              )}
               <Link role="menuitem" href="/account/profile/" className={item} onClick={() => setOpen(false)}>
                 <UserRound className="size-4" aria-hidden /> My profile
               </Link>
@@ -193,6 +198,11 @@ export function MobileAuth({ close }: { close: () => void }) {
           <p className="truncate text-[0.875rem] text-ink-3">{user?.email}</p>
         </div>
       </div>
+      {profile?.ai_access && (
+        <ButtonLink href="/chat/" size="lg" variant="lime" onClick={close}>
+          Chat with MIMO
+        </ButtonLink>
+      )}
       <ButtonLink href="/account/" size="lg" variant="ink" onClick={close}>
         Dashboard
       </ButtonLink>

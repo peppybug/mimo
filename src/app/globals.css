@@ -250,3 +250,55 @@ html[data-motion="reduce"]::view-transition-group(*) {
     bottom: calc(5rem + env(safe-area-inset-bottom));
   }
 }
+
+/* ---------------- MIMO Chat: Markdown answers (components/chat/Markdown.tsx) ---------------- */
+.md {
+  font-size: 1rem;
+  line-height: 1.7;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.md > * + * { margin-top: 0.85em; }
+.md h1, .md h2, .md h3, .md h4 { font-family: var(--font-display); font-weight: 700; line-height: 1.25; margin-top: 1.3em; }
+.md h1 { font-size: 1.35rem; }
+.md h2 { font-size: 1.2rem; }
+.md h3, .md h4 { font-size: 1.05rem; }
+.md ul, .md ol { padding-left: 1.4em; }
+.md ul { list-style: disc; }
+.md ol { list-style: decimal; }
+.md li + li { margin-top: 0.3em; }
+.md li::marker { color: var(--color-purple); }
+.md a { color: var(--color-purple-deep); font-weight: 600; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.md strong { font-weight: 700; }
+.md blockquote { border-left: 4px solid var(--color-lav-3); padding-left: 1em; color: var(--color-ink-2); }
+.md hr { border: 0; border-top: 2px solid var(--color-line); }
+.md :not(pre) > code { background: var(--color-lav-2); border-radius: 6px; padding: 0.1em 0.4em; font-size: 0.9em; }
+.md code, .md pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.md input[type="checkbox"] { margin-right: 0.4em; accent-color: var(--color-purple); }
+.md-table { overflow-x: auto; border: 2px solid var(--color-line); border-radius: 16px; }
+.md-table table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; }
+.md-table th, .md-table td { padding: 0.55em 0.85em; text-align: left; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+.md-table th { background: var(--color-lav); font-weight: 700; }
+.md-table tr:last-child td { border-bottom: 0; }
+.md-code { overflow: hidden; border-radius: 18px; background: var(--color-ink); color: #ece8f5; }
+.md-code-bar { display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 0.6rem 0.45rem 1rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: #b7aecb; text-transform: lowercase; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.md-code-bar button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2rem; padding: 0 0.6rem; border-radius: 999px; font-weight: 600; color: #ece8f5; transition: background-color 150ms; }
+.md-code-bar button:hover { background: rgb(255 255 255 / 0.1); }
+.md-code pre { overflow-x: auto; padding: 0.9rem 1rem 1rem; font-size: 0.875rem; line-height: 1.6; }
+/* highlight.js tokens in MIMO colours */
+.md-code .hljs-keyword, .md-code .hljs-selector-tag, .md-code .hljs-built_in, .md-code .hljs-type { color: #c4b2ff; }
+.md-code .hljs-string, .md-code .hljs-regexp, .md-code .hljs-addition { color: #c6ff00; }
+.md-code .hljs-number, .md-code .hljs-literal, .md-code .hljs-symbol { color: #ffc531; }
+.md-code .hljs-comment, .md-code .hljs-quote { color: #8d84a3; font-style: italic; }
+.md-code .hljs-title, .md-code .hljs-title.function_, .md-code .hljs-section { color: #7dd3fc; }
+.md-code .hljs-attr, .md-code .hljs-attribute, .md-code .hljs-variable, .md-code .hljs-property { color: #ff9ecf; }
+.md-code .hljs-meta, .md-code .hljs-tag, .md-code .hljs-name { color: #ff7a2f; }
+.md-code .hljs-deletion { color: #ff8a80; }
+
+/* The chat is a full-screen app: no site footer underneath it. */
+body:has([data-chat-app]) footer { display: none; }
+
+/* The chat composer shows focus on its whole box (focus-within), so the textarea itself needs no ring. */
+#chat-input:focus-visible {
+  outline: none;
+}

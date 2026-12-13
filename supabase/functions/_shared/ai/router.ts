@@ -1,0 +1,67 @@
+import { anthropicProvider } from "./providers/anthropic.ts";
+import { googleProvider } from "./providers/google.ts";
+import { mockProvider } from "./providers/mock.ts";
+import { openaiProvider } from "./providers/openai.ts";
+import { ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type ProviderId } from "./types.ts";
+
+const PROVIDERS: Record<ProviderId, Provider> = {
+  anthropic: anthropicProvider(),
+  openai: openaiProvider(),
+  google: googleProvider(),
+  mock: mockProvider(),
+};
+
+export type Needs = { images?: boolean; pdf?: boolean };
+
+export type RoutedEvent = { type: "model"; model: ModelSpec } | { type: "fallback"; from: string; reason: string } | ProviderEvent;
+
+export class NoModelError extends Error {}
+
+/** The usable models for a task, in route order: enabled, key configured, and able to handle what the request needs. */
+export function candidates(route: ModelSpec[], needs: Needs): ModelSpec[] {
+  return route.filter(
+    (m) => m.enabled && PROVIDERS[m.provider]?.available() && (!needs.images || m.supports_images) && (!needs.pdf || m.supports_pdf),
+  );
+}
+
+/**
+ * Streams a reply from the first model in the route that works. If a model fails before it has produced any text
+ * (overloaded, rate-limited, key missing or rejected, network), the next one takes over. Once text has been sent to
+ * the user, a failure is reported instead: switching models halfway through an answer would garble it.
+ */
+export async function* routeStream(route: ModelSpec[], needs: Needs, req: GenerateRequest): AsyncGenerator<RoutedEvent> {
+  const list = candidates(route, needs);
+  if (!list.length) throw new NoModelError(needs.images || needs.pdf ? "no_model_for_files" : "no_model");
+  let last: ProviderError | null = null;
+  for (const model of list) {
+    let started = false;
+    try {
+      yield { type: "model", model };
+      for await (const ev of PROVIDERS[model.provider].stream(model, req)) {
+        if (ev.type === "text") started = true;
+        yield ev;
+      }
+      return;
+    } catch (e) {
+      const err = e instanceof ProviderError ? e : new ProviderError(e instanceof Error ? e.message : String(e), "unknown", model.provider);
+      console.error(`[router] ${model.id} failed (${err.code}): ${err.message}`);
+      if (started || !err.tryNext || req.signal?.aborted) throw err;
+      last = err;
+      yield { type: "fallback", from: model.id, reason: err.code };
+    }
+  }
+  throw last ?? new NoModelError("no_model");
+}
+
+/** Collects a whole (short) reply, e.g. for titles. */
+export async function complete(route: ModelSpec[], req: GenerateRequest) {
+  let text = "";
+  let model: ModelSpec | null = null;
+  let usage = null;
+  for await (const ev of routeStream(route, {}, req)) {
+    if (ev.type === "model") model = ev.model;
+    if (ev.type === "text") text += ev.text;
+    if (ev.type === "done") usage = ev.usage;
+  }
+  return { text, model: model!, usage: usage! };
+}

@@ -5,7 +5,8 @@ import { ArrowRight, Check, Info } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Creature } from "@/components/mascot/Creature";
 import { PLAN_ORDER, PLANS } from "@/lib/plans";
-import { Block, DashHeader, Empty, Tag, fmtDate } from "./ui";
+import { UsagePanel, useChatData } from "./ChatData";
+import { Block, DashHeader, Tag, fmtDate } from "./ui";
 
 /**
  * The plan comes from profiles.plan, which only the server can change (users have no update grant on it).
@@ -16,6 +17,7 @@ export function PlanSection() {
   const current = PLANS[profile?.plan ?? "free"];
   const others = PLAN_ORDER.filter((p) => p !== current.id).map((p) => PLANS[p]);
   const anyOnSale = others.some((p) => p.onSale);
+  const chat = useChatData();
 
   return (
     <div className="space-y-12">
@@ -52,10 +54,8 @@ export function PlanSection() {
         </ul>
       </Block>
 
-      <Block title="Usage">
-        <Empty title="Nothing to measure yet" who="pebble">
-          Your allowance and what you&apos;ve used will show here once the MIMO chat opens. We don&apos;t make up numbers in the meantime.
-        </Empty>
+      <Block title="Usage" intro="This month">
+        <UsagePanel data={chat} />
       </Block>
 
       <Block

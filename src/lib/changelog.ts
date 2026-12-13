@@ -11,6 +11,20 @@ const ALL: Release[] = [
   {
     date: "13 December 2026",
     iso: "2026-12-13",
+    title: "MIMO Chat, in private testing",
+    needsAccounts: true,
+    summary: "The first real version of MIMO Chat is open to a small group of testers, with everyone else to follow.",
+    changes: [
+      { tag: "new", text: "Chat with MIMO: streamed answers, in English or Nederlands, with tidy formatting and code you can copy." },
+      { tag: "new", text: "Conversations are saved to your account and follow you to every device. Rename or delete any of them." },
+      { tag: "new", text: "Attach images, PDFs and text files. They're stored privately, and deleting a chat deletes its files." },
+      { tag: "new", text: "Your dashboard shows your recent conversations and this month's real usage." },
+      { tag: "improved", text: "Deleting your account now also deletes your chats and files." },
+    ],
+  },
+  {
+    date: "13 December 2026",
+    iso: "2026-12-13",
     title: "Free MIMO accounts",
     needsAccounts: true,
     summary: "Create your free account now, pick your crew member, and be ready the moment the chat opens.",

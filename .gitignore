@@ -47,3 +47,6 @@ next-env.d.ts
 # Supabase local stack state
 /supabase/.temp/
 /supabase/.branches/
+
+# Deno lockfile from local function runs (the hosted runtime resolves the pinned versions in deno.json)
+/supabase/functions/deno.lock

@@ -12,6 +12,7 @@ import { Creature } from "@/components/mascot/Creature";
 import { Button } from "@/components/ui/Button";
 import { authCode, authMessage, checkPassword } from "@/lib/auth/errors";
 import { siteUrl } from "@/lib/auth/redirect";
+import { deleteAllFiles } from "@/lib/chat";
 import { googleEnabled, supabase } from "@/lib/supabase";
 import { Block, DashHeader, Tag, fmtDateTime } from "./ui";
 
@@ -268,6 +269,13 @@ function DeleteBlock() {
     setBusy(true);
     setError(null);
     // Runs in the database as the signed-in user: it can only ever delete the caller's own account.
+    // Files live in Storage, which a database cascade can't reach: remove them first (own folder only, by policy).
+    try {
+      await deleteAllFiles();
+    } catch {
+      setBusy(false);
+      return setError("We couldn't delete your files. Please try again, or contact us and we'll do it for you.");
+    }
     const { error } = await supabase().rpc("delete_my_account");
     if (error) {
       setBusy(false);

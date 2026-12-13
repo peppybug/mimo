@@ -1,0 +1,8 @@
+{
+  "imports": {
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@1.20.0",
+    "openai": "npm:openai@7.74.0",
+    "@google/genai": "npm:@google/genai@3.9.0",
+    "@supabase/supabase-js": "npm:@supabase/supabase-js@2.120.0"
+  }
+}

@@ -1,0 +1,72 @@
+import OpenAI from "openai";
+import { emptyUsage, ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type StopReason, type Turn } from "../types.ts";
+
+/**
+ * OpenAI models through the official SDK (Chat Completions). Key: OPENAI_API_KEY.
+ * NOT YET TESTED against the live API: no key has been configured. Model rows are added to ai_models by the operator.
+ */
+export function openaiProvider(): Provider {
+  const key = Deno.env.get("OPENAI_API_KEY");
+  let client: OpenAI | null = null;
+  return {
+    id: "openai",
+    available: () => !!key,
+    async *stream(model: ModelSpec, req: GenerateRequest): AsyncIterable<ProviderEvent> {
+      client ??= new OpenAI({ apiKey: key, maxRetries: 1 });
+      const opts = model.options as { reasoning_effort?: "minimal" | "low" | "medium" | "high" };
+      try {
+        const stream = await client.chat.completions.create(
+          {
+            model: model.api_model,
+            stream: true,
+            stream_options: { include_usage: true },
+            max_completion_tokens: Math.min(req.maxOutputTokens, model.max_output_tokens),
+            ...(opts.reasoning_effort ? { reasoning_effort: opts.reasoning_effort } : {}),
+            messages: [{ role: "system", content: req.system }, ...req.turns.map(toParam)],
+          },
+          { signal: req.signal },
+        );
+        let stop: StopReason = "end";
+        const usage = emptyUsage();
+        for await (const chunk of stream) {
+          const choice = chunk.choices[0];
+          const text = choice?.delta?.content;
+          if (text) yield { type: "text", text };
+          if (choice?.finish_reason === "length") stop = "length";
+          if (choice?.finish_reason === "content_filter") stop = "refusal";
+          if (chunk.usage) {
+            const cached = chunk.usage.prompt_tokens_details?.cached_tokens ?? 0;
+            usage.inputTokens = chunk.usage.prompt_tokens - cached;
+            usage.cacheReadTokens = cached;
+            usage.outputTokens = chunk.usage.completion_tokens;
+          }
+        }
+        yield { type: "done", stop, usage };
+      } catch (e) {
+        throw classify(e);
+      }
+    },
+  };
+}
+
+function toParam(t: Turn): OpenAI.Chat.ChatCompletionMessageParam {
+  if (t.role === "assistant") return { role: "assistant", content: t.parts.map((p) => (p.type === "text" ? p.text : "")).join("") };
+  const content: OpenAI.Chat.ChatCompletionContentPart[] = [];
+  for (const p of t.parts) {
+    if (p.type === "image") content.push({ type: "image_url", image_url: { url: `data:${p.mimeType};base64,${p.data}` } });
+    else if (p.type === "document") content.push({ type: "file", file: { filename: p.name, file_data: `data:application/pdf;base64,${p.data}` } });
+    else if (p.text) content.push({ type: "text", text: p.text });
+  }
+  return { role: "user", content: content.length ? content : "(empty)" };
+}
+
+function classify(e: unknown): ProviderError {
+  if (e instanceof ProviderError) return e;
+  if (e instanceof OpenAI.AuthenticationError || e instanceof OpenAI.PermissionDeniedError) return new ProviderError("OpenAI rejected the API key.", "auth", "openai");
+  if (e instanceof OpenAI.RateLimitError) return new ProviderError("OpenAI rate limit.", "rate_limited", "openai");
+  if (e instanceof OpenAI.APIError && e.status === 413) return new ProviderError("Request too large.", "too_large", "openai");
+  if (e instanceof OpenAI.BadRequestError) return new ProviderError(`OpenAI rejected the request: ${e.message}`, "bad_request", "openai");
+  if (e instanceof OpenAI.InternalServerError) return new ProviderError("OpenAI is unavailable.", "overloaded", "openai");
+  if (e instanceof OpenAI.APIConnectionError) return new ProviderError("Couldn't reach OpenAI.", "network", "openai");
+  return new ProviderError(e instanceof Error ? e.message : "Unknown OpenAI error.", "unknown", "openai");
+}

@@ -10,7 +10,8 @@ import { Alert } from "@/components/auth/ui";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import { CREATURES, PROFILES, type CreatureId, type CrewId } from "@/components/mascot/creatures";
 import { PLANS } from "@/lib/plans";
-import { Block, Empty, Tag, fmtDate, useAvatar, usePrefs } from "./ui";
+import { RecentChats, UsagePanel, useChatData } from "./ChatData";
+import { Block, Tag, fmtDate, useAvatar, usePrefs } from "./ui";
 
 /* The extended family isn't a set of personalities, but they still say hello. */
 const FAMILY_LINES: Partial<Record<CreatureId, string>> = {
@@ -38,6 +39,7 @@ export function Overview() {
   const params = useSearchParams();
   const welcome = params.get("welcome") === "1";
   const avatar = useAvatar();
+  const chat = useChatData();
   const [prefs] = usePrefs();
   const [boops, setBoops] = useState(0);
   if (!user) return null;
@@ -160,7 +162,7 @@ export function Overview() {
           Quick actions
         </h2>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Action href="/account/chats/" icon={MessageCircle} title="Start a conversation" note="Opens at launch" tone="ink" who="flick" />
+          <Action href={chat.access ? "/chat/" : "/account/chats/"} icon={MessageCircle} title="Start a conversation" note={chat.access ? "Chat with MIMO" : "In private testing"} tone="ink" who="flick" />
           <Action href="/labs/" icon={FlaskConical} title="Explore Labs" note="What we're testing" tone="lime" who="drip" />
           <Action href="/account/profile/" icon={UserRound} title="Manage profile" note="Name and crew member" tone="lav" who={avatar} />
           <Action href="/pricing/" icon={Sparkles} title="Explore plans" note="Free, Plus and Pro" tone="line" who="bean" />
@@ -177,23 +179,12 @@ export function Overview() {
             </Link>
           }
         >
-          <Empty title="No conversations yet" who="moon">
-            The MIMO chat opens at launch, right here in your account. Your conversations will show up in this spot.
-          </Empty>
+          <RecentChats data={chat} />
         </Block>
 
         {/* Usage */}
-        <Block title="Your usage" intro={`${plan.name} allowances`}>
-          <div className="rounded-[24px] bg-lav p-5">
-            <dl className="grid grid-cols-2 gap-4">
-              <Stat label="Conversations" />
-              <Stat label="Messages" />
-            </dl>
-            <p className="mt-4 text-[0.9375rem] text-ink-2">
-              Nothing is counted yet, because there&apos;s nothing to count: usage starts when the chat opens. Your allowance will show here, with
-              how much is left.
-            </p>
-          </div>
+        <Block title="Your usage" intro="This month">
+          <UsagePanel data={chat} />
         </Block>
       </div>
 
@@ -217,17 +208,6 @@ export function Overview() {
           ))}
         </ul>
       </Block>
-    </div>
-  );
-}
-
-function Stat({ label }: { label: string }) {
-  return (
-    <div>
-      <dt className="text-[0.875rem] text-ink-3">{label}</dt>
-      <dd className="mt-1 font-display text-[1.75rem] leading-none font-bold text-ink-3" aria-label="Not counted yet">
-        —
-      </dd>
     </div>
   );
 }
