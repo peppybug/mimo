@@ -116,6 +116,23 @@ dialog::backdrop {
     transition-duration: 0.01ms !important;
   }
 }
+/* The same, when someone picks "Reduce motion" in their account settings (set on <html> by Providers). */
+html[data-motion="reduce"] {
+  scroll-behavior: auto;
+}
+html[data-motion="reduce"] *,
+html[data-motion="reduce"] *::before,
+html[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+html[data-motion="reduce"]::view-transition-old(*),
+html[data-motion="reduce"]::view-transition-new(*),
+html[data-motion="reduce"]::view-transition-group(*) {
+  animation-duration: 0s !important;
+  animation-delay: 0s !important;
+}
 
 /* ---------------- Page transitions (React <ViewTransition>, see components/site/Page.tsx) ---------------- */
 /* The header stays put; only the page content moves. */
@@ -225,4 +242,11 @@ dialog::backdrop {
   padding: 0.15rem 0.4rem;
   border-radius: 6px;
   color: var(--color-ink);
+}
+
+/* On account pages, phones and tablets have a bottom tab bar (components/dashboard/Shell.tsx): keep the cookie banner above it. */
+@media (width < 64rem) {
+  body:has([data-tabbar]) [data-consent-banner] {
+    bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
 }

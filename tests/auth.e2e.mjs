@@ -158,11 +158,11 @@ await step("3. verify email: reused link → expired/invalid screen", async () =
 });
 
 // 12. Nav menu signed in (desktop)
-await step("nav: avatar menu (desktop) opens, has Account + Sign out, Esc closes", async () => {
+await step("nav: avatar menu (desktop) opens, has Dashboard + Sign out, Esc closes", async () => {
   await page.goto(`${SITE}/pricing/`);
   const btn = page.getByTestId("account-menu");
   await btn.click();
-  await page.getByRole("menuitem", { name: "Your account" }).waitFor();
+  await page.getByRole("menuitem", { name: "Dashboard" }).waitFor();
   await shot(page, "nav-menu-desktop");
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "detached" });
@@ -175,33 +175,112 @@ await step("6. refresh keeps you signed in", async () => {
   await page.getByTestId("account-name").waitFor();
   await page.reload();
   await page.getByTestId("account-name").waitFor();
+  await page.goto(`${SITE}/account/plan/`);
   assert.equal(await page.getByTestId("plan-name").innerText().then((t) => /free/i.test(t)), true);
+});
+
+// Dashboard: every section loads behind the guard, the navigation works, nothing is invented
+await step("dashboard: sidebar reaches every section; honest empty states; no buy buttons", async () => {
+  await page.goto(`${SITE}/account/`);
+  const nav = page.getByRole("navigation", { name: "Account" }).filter({ visible: true });
+  for (const [label, path, heading] of [
+    ["My chats", "/account/chats/", /your conversations/i],
+    ["My profile", "/account/profile/", /how mimo knows you/i],
+    ["My plan", "/account/plan/", /your plan/i],
+    ["Security", "/account/security/", /keep your account yours/i],
+    ["Settings", "/account/settings/", /make it comfortable/i],
+    ["Overview", "/account/", /hi,/i],
+  ]) {
+    await nav.getByRole("link", { name: label }).click();
+    await page.waitForURL(SITE + path);
+    await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+    assert.equal(await nav.getByRole("link", { name: label }).getAttribute("aria-current"), "page");
+  }
+  await page.getByText("No conversations yet").waitFor();
+  await page.goto(`${SITE}/account/plan/`);
+  assert.equal(await page.getByRole("button", { name: /buy|upgrade|subscribe|get plus|get pro/i }).count(), 0, "no purchase buttons");
+  await page.getByText("Not on sale yet").first().waitFor();
+  await shot(page, "dash-plan");
+});
+await step("dashboard: deep link while signed out → sign in → back to that section", async () => {
+  const { ctx: c, page: p } = await newPage();
+  await p.goto(`${SITE}/account/settings/`);
+  await p.waitForURL(/\/signin\/\?next=%2Faccount%2Fsettings%2F/);
+  await p.fill("#si-email", A.email);
+  await p.fill("#si-password", A.password);
+  await p.getByRole("button", { name: "Sign in", exact: true }).click();
+  await p.waitForURL(`${SITE}/account/settings/`);
+  await p.getByRole("heading", { level: 1, name: /make it comfortable/i }).waitFor();
+  await c.close();
+});
+await step("dashboard: settings persist to the account (other device sees them) and apply", async () => {
+  await page.goto(`${SITE}/account/settings/`);
+  await page.locator('label:has(input[name=motion][value="reduce"])').click();
+  await page.getByText("Saved to your account.").waitFor();
+  await page.waitForFunction(() => document.documentElement.dataset.motion === "reduce");
+  await page.locator("#pref-follow").uncheck();
+  await page.waitForFunction(() => !document.querySelector("#pref-follow")?.hasAttribute("disabled"));
+  const { ctx: c, page: p } = await newPage();
+  await p.goto(`${SITE}/signin/`);
+  await p.fill("#si-email", A.email);
+  await p.fill("#si-password", A.password);
+  await p.getByRole("button", { name: "Sign in", exact: true }).click();
+  await p.waitForURL(`${SITE}/account/`);
+  await p.goto(`${SITE}/account/settings/`);
+  await p.locator('input[name=motion][value="reduce"]:checked').waitFor({ state: "attached" });
+  assert.equal(await p.locator("#pref-follow").isChecked(), false);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.motion), "reduce");
+  await c.close();
+  // back to defaults
+  await page.locator('label:has(input[name=motion][value="system"])').click();
+  await page.waitForFunction(() => document.documentElement.dataset.motion === undefined);
+  await page.locator("#pref-follow").check();
+  await page.waitForFunction(() => !document.querySelector("#pref-follow")?.hasAttribute("disabled"));
+});
+await step("dashboard: download my data has the account + profile and no tokens", async () => {
+  await page.goto(`${SITE}/account/settings/`);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download my data" }).click()]);
+  const json = JSON.parse(await (await import("node:fs/promises")).readFile(await dl.path(), "utf8"));
+  assert.equal(json.account.email, A.email);
+  assert.ok(json.profile && json.profile.plan === "free");
+  assert.ok(!/access_token|refresh_token|eyJ/.test(JSON.stringify(json)), "no tokens in export");
 });
 
 // 10. Account settings
 await step("10. profile: save display name + avatar, persists after reload", async () => {
+  await page.goto(`${SITE}/account/profile/`);
   await page.fill("#pf-name", A.name);
   await page.locator('label:has(input[value="pebble"])').click();
   await page.getByRole("button", { name: "Save profile" }).click();
-  await page.getByText("Saved.").waitFor();
+  await page.getByText("Saved. Your profile").waitFor();
   await page.reload();
-  await page.getByTestId("account-name").filter({ hasText: A.name }).waitFor();
   await page.locator('input[name=avatar][value="pebble"]:checked').waitFor({ state: "attached" });
+  assert.equal(await page.inputValue("#pf-name"), A.name);
+  await shot(page, "dash-profile");
+  await page.goto(`${SITE}/account/`);
+  await page.getByTestId("account-name").filter({ hasText: A.name }).waitFor();
+  await page.getByText(/three steps\. no fluff/i).waitFor(); // Pebble's line on the overview
+  assert.equal(await page.getByText("Make MIMO yours").count(), 0, "setup checklist hides when done");
+  await shot(page, "dash-overview");
+  await page.goto(`${SITE}/account/profile/`);
 });
 await step("10. profile: rejects empty name", async () => {
+  await page.waitForFunction((n) => document.querySelector("#pf-name")?.value === n, A.name);
   await page.fill("#pf-name", "  ");
   await page.getByRole("button", { name: "Save profile" }).click();
   assert.equal(await page.locator("#pf-name").getAttribute("aria-invalid"), "true");
   await page.fill("#pf-name", A.name);
 });
 await step("10. change password after an email-link sign-in: current password not asked (server wouldn't check it)", async () => {
+  await page.goto(`${SITE}/account/security/`);
   await page.getByText(/signed in with a link or code we emailed/i).waitFor();
   assert.equal(await page.locator("#cp-current").count(), 0);
 });
 
 // 7. Sign out
 await step("7. sign out → sign-in page with notice; /account/ now protected", async () => {
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await shot(page, "dash-security");
+  await page.locator("#sessions").getByRole("button", { name: "Sign out", exact: true }).click();
   await page.waitForURL(/\/signin\/\?notice=signed-out/);
   await page.getByText(/signed out/i).first().waitFor();
   assert.equal(await page.evaluate(() => localStorage.getItem("mimo-auth")), null);
@@ -245,7 +324,7 @@ await step("4. signed-in visitors skip the sign-in page; safe ?next is honoured"
 });
 
 await step("10. change password: wrong current password rejected", async () => {
-  await page.goto(`${SITE}/account/`);
+  await page.goto(`${SITE}/account/security/`);
   await page.fill("#cp-current", "wrongpass1");
   await page.fill("#cp-password", "newpass456");
   await page.fill("#cp-confirm", "newpass456");
@@ -283,7 +362,7 @@ await step("7. sign out on all devices revokes the other session too", async () 
   await p.getByRole("button", { name: "Sign in", exact: true }).click();
   await p.waitForURL(`${SITE}/account/`);
   const stored = JSON.parse(await p.evaluate(() => localStorage.getItem("mimo-auth")));
-  await page.goto(`${SITE}/account/`);
+  await page.goto(`${SITE}/account/security/`);
   await page.getByRole("button", { name: "Sign out on all devices" }).click();
   await page.waitForURL(/notice=signed-out/);
   const r = await fetch(`${API}/auth/v1/token?grant_type=refresh_token`, {
@@ -348,7 +427,7 @@ await step("9. /reset-password/ with a normal session is refused (sends to accou
     await page.waitForURL(`${SITE}/account/`);
   }
   await page.goto(`${SITE}/reset-password/`);
-  await page.waitForURL(/\/account\/#security/);
+  await page.waitForURL(`${SITE}/account/security/`);
 });
 
 // Verify via code (user B)
@@ -431,8 +510,18 @@ await step("12. mobile: sign-in, account page and the menu work on a phone", asy
   const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   assert.ok(overflow <= 1, `horizontal overflow ${overflow}px`);
   await shot(p, "mobile-account");
+  // Bottom tab bar reaches the sections without horizontal overflow on any of them
+  const tabs = p.getByRole("navigation", { name: "Account" }).filter({ visible: true });
+  for (const [label, path] of [["Chats", "/account/chats/"], ["Profile", "/account/profile/"], ["Plan", "/account/plan/"], ["Security", "/account/security/"], ["Settings", "/account/settings/"], ["Home", "/account/"]]) {
+    await tabs.getByRole("link", { name: label }).click();
+    await p.waitForURL(SITE + path);
+    await p.getByRole("heading", { level: 1 }).waitFor();
+    const o = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    assert.ok(o <= 1, `horizontal overflow ${o}px on ${path}`);
+    if (label !== "Home") await shot(p, `mobile-dash-${label.toLowerCase()}`);
+  }
   await p.getByRole("button", { name: /menu/i }).first().click();
-  await p.locator("#mobile-menu").getByRole("link", { name: "Your account" }).waitFor();
+  await p.locator("#mobile-menu").getByRole("link", { name: "Dashboard" }).waitFor();
   await p.waitForTimeout(600);
   await shot(p, "mobile-menu");
   await p.locator("#mobile-menu").getByRole("button", { name: "Sign out", exact: true }).click();
@@ -474,7 +563,7 @@ await step("keyboard: sign-in form is usable with the keyboard only", async () =
 
 // 11. Account deletion
 await step("11. delete account: needs DELETE typed; removes auth user + profile; only for self", async () => {
-  await page.goto(`${SITE}/account/`);
+  await page.goto(`${SITE}/account/security/`);
   await page.getByRole("button", { name: "Delete my account" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.waitFor();

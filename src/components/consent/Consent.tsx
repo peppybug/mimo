@@ -80,6 +80,7 @@ export function ConsentProvider({ children }: { children: ReactNode }) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 40 }}
             transition={{ type: "spring", stiffness: 260, damping: 24, delay: 0.8 }}
+            data-consent-banner
             className="fixed inset-x-3 bottom-3 z-[55] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:max-w-[25rem]"
           >
             <div className="relative rounded-[28px] border-2 border-line bg-white p-5 pt-6 shadow-[0_24px_60px_-24px_rgb(32_22_51/0.45)] sm:p-6">

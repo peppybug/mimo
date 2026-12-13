@@ -13,7 +13,7 @@ on the account pages. Nothing breaks.
 | Sign-up, sign-in, sessions, password hashing, emails, Google | Supabase Auth (GoTrue) | Passwords are hashed by Supabase (bcrypt). We never see or store them. |
 | `public.profiles` | Supabase Postgres | One row per user: display name, avatar, plan, preferences. Row-level security. |
 | `delete_my_account()` | Postgres function | Deletes the caller's own auth user (and, by cascade, their profile). |
-| Pages: `/signup/`, `/signin/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/confirm/`, `/auth/callback/`, `/account/`, `/goodbye/` | `src/app/…`, `src/components/auth/` | Static pages; all `noindex`. |
+| Pages: `/signup/`, `/signin/`, `/forgot-password/`, `/reset-password/`, `/verify-email/`, `/auth/confirm/`, `/auth/callback/`, `/account/` (dashboard: `/account/`, `chats/`, `profile/`, `plan/`, `security/`, `settings/`), `/goodbye/` | `src/app/…`, `src/components/auth/` | Static pages; all `noindex`. |
 | Supabase client | `src/lib/supabase.ts` | PKCE flow, session in `localStorage` (`mimo-auth`), auto-refresh. |
 | Redirect safety | `src/lib/auth/redirect.ts` | `?next=` only accepts same-site paths (no `//`, `\`, schemes, control characters or auth pages). |
 | Error messages | `src/lib/auth/errors.ts` | Friendly, non-enumerating messages. Raw errors and tokens are never logged. |
@@ -39,7 +39,13 @@ on the account pages. Nothing breaks.
   session that began from an emailed link/code (confirmation or reset) has just proved control of the inbox, so the
   current password isn't checked there; the form says so instead of asking for it.
 - **Password reset** ends by signing out every session (`signOut({ scope: "global" })`).
-- `/account/` re-validates the session with the server (`auth.getUser()`) and signs out locally if the account is gone.
+- Every `/account/` page re-validates the session with the server (`auth.getUser()`), on arrival and whenever the tab comes
+  back into view, and signs out locally if the account or session is gone. Signed-out visitors are sent to
+  `/signin/?next=<the page they asked for>`.
+- **Preferences** (`profiles.preferences`, jsonb) hold `motion` (`system | reduce`) and `mascotFollow` (boolean). They're
+  read through `readPrefs()` in `src/lib/preferences.ts`, which ignores unknown values, and saved by the user under RLS and
+  the column grant. "Download my data" builds a JSON file in the browser from `auth.getUser()` and the profile row; no
+  tokens are included.
 
 Static hosting limits (be aware):
 - GitHub Pages can't send custom HTTP headers, so there is no Content-Security-Policy header. Sessions live in
@@ -225,3 +231,14 @@ the full reset flow opened in a second browser, then the reused reset link fails
 session; RLS (anonymous read, cross-user read/update, self-upgrade of `plan`, direct insert/delete, constraint checks,
 anonymous `delete_my_account`); mobile sign-in, account page and menu; no horizontal overflow on phones; keyboard-only
 sign-in; and account deletion (requires typing DELETE, removes auth user and profile, leaves other users alone).
+
+## The dashboard (`/account/`)
+
+| Section | What's real today | Waiting for |
+| --- | --- | --- |
+| Overview | Greeting, crew member, plan, member-since date, setup checklist (name, crew member), quick links | Usage numbers and recent chats need the chat backend |
+| My chats | Honest empty state | A `conversations` table (RLS: owner only) and the chat app |
+| My profile | Name and crew member, saved to `profiles`, shown on every device | — |
+| My plan | Current plan from `profiles.plan`, its features, Plus/Pro marked "not on sale" | Billing (server-side, sets `profiles.plan`); no buy buttons exist |
+| Security | Sign-in methods (email/password, Google), session method, last sign-in, change/set password, sign out (here / everywhere), delete | A per-device session list needs a server function (Supabase doesn't expose other sessions to the browser) |
+| Settings | Reduce motion, mascot eye-tracking (saved to the account), cookie settings (this browser), download my data | — |

@@ -1,20 +1,16 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Loading } from "@/components/auth/ui";
 import { PageTransition } from "@/components/site/Page";
-import { Account } from "@/components/auth/pages/Account";
+import { Overview } from "@/components/dashboard/Overview";
 
-export const metadata: Metadata = {
-  title: "Your account",
-  description: "Manage your MIMO account.",
-  robots: { index: false, follow: false },
-};
+export const metadata: Metadata = { title: "Overview" };
 
 export default function Page() {
   return (
     <PageTransition>
-      <Suspense fallback={<Loading />}>
-        <Account />
+      {/* Overview reads ?welcome=1, and static export needs a Suspense boundary around search params. */}
+      <Suspense>
+        <Overview />
       </Suspense>
     </PageTransition>
   );

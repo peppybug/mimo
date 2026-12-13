@@ -35,8 +35,8 @@ export function ResetPassword() {
   const recovery = signInMethods(session).some((m) => m === "recovery" || m === "otp");
 
   useEffect(() => {
-    // A normal session (not from a reset link) changes its password from the account page, which asks for the current one.
-    if (status === "signedIn" && !recovery && !done) router.replace("/account/#security");
+    // A normal session (not from a reset link) changes its password on the Security page, which asks for the current one.
+    if (status === "signedIn" && !recovery && !done) router.replace("/account/security/");
   }, [status, recovery, done, router]);
 
   if (status === "unconfigured") return <NotConfigured />;

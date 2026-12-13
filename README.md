@@ -56,10 +56,11 @@ or when run manually from the Actions tab.
 ```
 src/
   app/                    home, /pricing, /labs, /life, /about, /support, /changelog, /privacy, /terms, /cookies, 404, sitemap, robots
-                          accounts: /signup, /signin, /forgot-password, /reset-password, /verify-email, /auth/confirm, /auth/callback, /account, /goodbye
+                          accounts: /signup, /signin, /forgot-password, /reset-password, /verify-email, /auth/confirm, /auth/callback, /account (dashboard: overview, chats, profile, plan, security, settings), /goodbye
   lib/supabase.ts         the browser Supabase client (public URL + publishable key only)
   lib/auth/               redirect validation and friendly error messages
   components/auth/        AuthProvider (session + profile), form UI, nav account menu, page components
+  components/dashboard/   the signed-in dashboard: shell (guard, sidebar, mobile tab bar) and its sections
   lib/site.ts             contact email, team name, "last updated" date for the legal pages
   lib/changelog.ts        the public changelog: add an entry whenever something visible ships
   components/

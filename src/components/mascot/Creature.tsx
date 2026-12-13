@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { motion, useMotionValue, useReducedMotionConfig, useSpring } from "motion/react";
 import { CREATURES, type CreatureId, type Face } from "./creatures";
 
 export type Mood = "hi" | "happy" | "thinking" | "surprised";
@@ -84,7 +84,8 @@ function Eyes({ f, mood, color }: { f: Face; mood: Mood; color: string }) {
  */
 export function Creature({ id = "mimo", mood = "hi", track = false, blink = true, crop = false, className, label }: Props) {
   const c = CREATURES[id];
-  const reduce = useReducedMotion() ?? false;
+  // Respects both the device setting and the account's motion preference (MotionConfig in Providers).
+  const reduce = useReducedMotionConfig() ?? false;
   const ref = useRef<SVGSVGElement>(null);
 
   // Eyes drift toward the pointer.

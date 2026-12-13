@@ -5,12 +5,15 @@ import type { Session, User } from "@supabase/supabase-js";
 import { authConfigured, supabase, type Profile } from "@/lib/supabase";
 
 export type AuthStatus = "unconfigured" | "loading" | "signedOut" | "signedIn";
+/** Whether the profile row has been read: lets pages tell "still loading" from "couldn't load". */
+export type ProfileStatus = "idle" | "loading" | "ready" | "error";
 
 type AuthState = {
   status: AuthStatus;
   user: User | null;
   session: Session | null;
   profile: Profile | null;
+  profileStatus: ProfileStatus;
   /** Re-read the profile row (after an update). */
   refreshProfile: () => Promise<Profile | null>;
   /** Sign out on this device, or everywhere. */
@@ -24,6 +27,7 @@ const AuthContext = createContext<AuthState>({
   user: null,
   session: null,
   profile: null,
+  profileStatus: "idle",
   refreshProfile: async () => null,
   signOut: async () => {},
   deliberate: false,
@@ -31,9 +35,10 @@ const AuthContext = createContext<AuthState>({
 
 export const useAuth = () => useContext(AuthContext);
 
+/** Reads the person's own profile row (RLS limits it to theirs). Throws when the request fails. */
 async function loadProfile(userId: string): Promise<Profile | null> {
   const { data, error } = await supabase().from("profiles").select("*").eq("id", userId).maybeSingle();
-  if (error) return null;
+  if (error) throw error;
   return data as Profile | null;
 }
 
@@ -41,6 +46,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(authConfigured ? "loading" : "unconfigured");
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus>("idle");
   const [deliberate, setDeliberate] = useState(false);
 
   useEffect(() => {
@@ -53,9 +59,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(s);
       setStatus(s ? "signedIn" : "signedOut");
       if (s) setDeliberate(false);
-      if (!s) return setProfile(null);
+      if (!s) {
+        setProfile(null);
+        setProfileStatus("idle");
+        return;
+      }
+      setProfileStatus((st) => (st === "ready" ? st : "loading"));
       // Supabase advises against awaiting other Supabase calls inside the auth callback; defer it.
-      setTimeout(() => loadProfile(s.user.id).then((p) => alive && setProfile(p)), 0);
+      setTimeout(
+        () =>
+          loadProfile(s.user.id).then(
+            (p) => {
+              if (!alive) return;
+              setProfile(p);
+              setProfileStatus("ready");
+            },
+            () => alive && setProfileStatus("error"),
+          ),
+        0,
+      );
     };
 
     sb.auth.getSession().then(({ data }) => apply(data.session));
@@ -72,9 +94,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshProfile = useCallback(async () => {
     if (!session) return null;
-    const p = await loadProfile(session.user.id);
-    setProfile(p);
-    return p;
+    try {
+      const p = await loadProfile(session.user.id);
+      setProfile(p);
+      setProfileStatus("ready");
+      return p;
+    } catch {
+      setProfileStatus("error");
+      return null;
+    }
   }, [session]);
 
   const signOut = useCallback(async (scope: "local" | "global" = "local") => {
@@ -83,12 +111,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase().auth.signOut({ scope });
     setSession(null);
     setProfile(null);
+    setProfileStatus("idle");
     setStatus("signedOut");
   }, []);
 
   const value = useMemo<AuthState>(
-    () => ({ status, user: session?.user ?? null, session, profile, refreshProfile, signOut, deliberate }),
-    [status, session, profile, refreshProfile, signOut, deliberate],
+    () => ({ status, user: session?.user ?? null, session, profile, profileStatus, refreshProfile, signOut, deliberate }),
+    [status, session, profile, profileStatus, refreshProfile, signOut, deliberate],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

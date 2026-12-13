@@ -17,7 +17,8 @@ const ALL: Release[] = [
     changes: [
       { tag: "new", text: "Sign up with your email (or Google, where available). No card, no trial, just MIMO Free." },
       { tag: "new", text: "Email confirmation, password reset and a secure password change that checks it's really you." },
-      { tag: "new", text: "Your account page: choose a display name and crew avatar, see your plan, sign out everywhere." },
+      { tag: "new", text: "Your dashboard: an overview, your profile and crew member, your plan, security and settings, on any device." },
+      { tag: "new", text: "Settings that follow you: reduce motion and mascot eye-tracking are saved to your account. Download your data any time." },
       { tag: "new", text: "Delete your account yourself, any time, with a clear list of what goes and what stays." },
       { tag: "improved", text: "Updated Privacy Policy, Cookie Policy and Terms to cover accounts." },
     ],

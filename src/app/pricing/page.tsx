@@ -2,26 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
-import type { CreatureId } from "@/components/mascot/creatures";
 import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { Faq, type QA } from "@/components/site/Faq";
 import { Peek } from "@/components/site/Family";
 import { LaunchButton } from "@/components/site/LaunchButton";
 import { PageHero, PageTransition } from "@/components/site/Page";
+import type { CreatureId } from "@/components/mascot/creatures";
 import { Blob } from "@/components/site/Shapes";
+import { PLANS, type PlanInfo } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description: "MIMO Free gives everyone a complete AI experience. MIMO Plus and MIMO Pro add more capacity for people who need it.",
 };
 
-type Plan = {
-  name: string;
-  price: string;
-  per?: string;
-  tagline: string;
-  features: string[];
-  who: CreatureId;
+type Style = {
   card: string;
   check: string;
   muted: string;
@@ -30,77 +25,11 @@ type Plan = {
   variant: "lime" | "ink" | "outline" | "white";
 };
 
-const plans: Plan[] = [
-  {
-    name: "MIMO Free",
-    price: "€0",
-    tagline: "A complete AI experience for everyone.",
-    features: [
-      "Powerful everyday AI",
-      "Access to capable models, including selected advanced models",
-      "Personal memory and personalization",
-      "Coding and website creation",
-      "Web search and research",
-      "Basic voice conversations",
-      "Image and file capabilities",
-      "MIMO personalities",
-      "MIMO Labs access",
-    ],
-    who: "mimo",
-    card: "bg-lav",
-    check: "bg-lime text-ink",
-    muted: "text-ink-2",
-    cta: "Start for free",
-    kind: "start",
-    variant: "ink",
-  },
-  {
-    name: "MIMO Plus",
-    price: "€7.99",
-    per: "/month",
-    tagline: "More freedom to do more.",
-    features: [
-      "Everything in Free",
-      "Higher usage allowances",
-      "More advanced research capacity",
-      "Multi-step agent workflows",
-      "Advanced coding workflows",
-      "Larger project and file limits",
-      "More voice usage",
-      "Expanded memory capacity",
-      "More image generation",
-    ],
-    who: "bean",
-    card: "border-2 border-line bg-white",
-    check: "bg-lav-2 text-purple-deep",
-    muted: "text-ink-2",
-    cta: "Get Plus",
-    kind: "plus",
-    variant: "lime",
-  },
-  {
-    name: "MIMO Pro",
-    price: "€17.99",
-    per: "/month",
-    tagline: "Maximum capacity for demanding users.",
-    features: [
-      "Everything in Plus",
-      "Substantially higher usage allowances",
-      "Larger context and project limits",
-      "More extensive agent workflows",
-      "More voice and image generation",
-      "Advanced research capacity",
-      "Early testing opportunities for selected major updates",
-      "Higher experimental feature limits",
-    ],
-    who: "tofu",
-    card: "bg-ink text-white",
-    check: "bg-lime text-ink",
-    muted: "text-white/75",
-    cta: "Get Pro",
-    kind: "pro",
-    variant: "white",
-  },
+/* Plan names, prices and features live in lib/plans.ts, shared with the account dashboard. */
+const plans: (PlanInfo & Style)[] = [
+  { ...PLANS.free, card: "bg-lav", check: "bg-lime text-ink", muted: "text-ink-2", cta: "Start for free", kind: "start", variant: "ink" },
+  { ...PLANS.plus, card: "border-2 border-line bg-white", check: "bg-lav-2 text-purple-deep", muted: "text-ink-2", cta: "Get Plus", kind: "plus", variant: "lime" },
+  { ...PLANS.pro, card: "bg-ink text-white", check: "bg-lime text-ink", muted: "text-white/75", cta: "Get Pro", kind: "pro", variant: "white" },
 ];
 
 const faq: QA[] = [

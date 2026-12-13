@@ -4,14 +4,14 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, LogOut, Sparkles, UserRound } from "lucide-react";
+import { ChevronDown, LayoutGrid, LogOut, SlidersHorizontal, Sparkles, UserRound } from "lucide-react";
 import { nameFor, useAuth } from "@/components/auth/AuthProvider";
 import { Creature } from "@/components/mascot/Creature";
 import type { CreatureId } from "@/components/mascot/creatures";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
+import { PLANS } from "@/lib/plans";
 
-const PLAN = { free: "MIMO Free", plus: "MIMO Plus", pro: "MIMO Pro" } as const;
 
 /** The signed-in person's crew member, in a lavender tile. */
 export function Avatar({ className = "size-9" }: { className?: string }) {
@@ -133,11 +133,17 @@ function AccountMenu() {
             </div>
             <div className="border-t-2 border-line pt-2">
               <Link role="menuitem" href="/account/" className={item} onClick={() => setOpen(false)}>
-                <UserRound className="size-4" aria-hidden /> Your account
+                <LayoutGrid className="size-4" aria-hidden /> Dashboard
               </Link>
-              <Link role="menuitem" href="/pricing/" className={item} onClick={() => setOpen(false)}>
-                <Sparkles className="size-4" aria-hidden /> {PLAN[profile?.plan ?? "free"]}
+              <Link role="menuitem" href="/account/profile/" className={item} onClick={() => setOpen(false)}>
+                <UserRound className="size-4" aria-hidden /> My profile
+              </Link>
+              <Link role="menuitem" href="/account/plan/" className={item} onClick={() => setOpen(false)}>
+                <Sparkles className="size-4" aria-hidden /> {PLANS[profile?.plan ?? "free"].name}
                 <span className="ml-auto rounded-full bg-lime px-2 py-0.5 text-[0.6875rem] font-bold text-ink">Plan</span>
+              </Link>
+              <Link role="menuitem" href="/account/settings/" className={item} onClick={() => setOpen(false)}>
+                <SlidersHorizontal className="size-4" aria-hidden /> Settings
               </Link>
               <button role="menuitem" type="button" className={item} onClick={out}>
                 <LogOut className="size-4" aria-hidden /> Sign out
@@ -188,7 +194,7 @@ export function MobileAuth({ close }: { close: () => void }) {
         </div>
       </div>
       <ButtonLink href="/account/" size="lg" variant="ink" onClick={close}>
-        Your account
+        Dashboard
       </ButtonLink>
       <Button
         size="lg"
