@@ -8,17 +8,19 @@ import { Menu, X } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Button } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
-import { ScrollProgress } from "@/components/motion/Reveal";
 
 const links = [
-  { href: "/#features", label: "Features" },
-  { href: "/#about", label: "The crew" },
-  { href: "/#pricing", label: "Pricing" },
+  { href: "/pricing/", label: "Pricing" },
+  { href: "/labs/", label: "Labs" },
+  { href: "/life/", label: "MIMO Life" },
   { href: "/about/", label: "About" },
   { href: "/support/", label: "Support" },
 ];
-// The mobile menu has room for one more
-const more = [{ href: "/changelog/", label: "Changelog" }];
+// The mobile menu has room for a few more
+const more = [
+  { href: "/#features", label: "Features" },
+  { href: "/changelog/", label: "Changelog" },
+];
 
 export function Nav() {
   const launch = useLaunch();
@@ -92,7 +94,6 @@ export function Nav() {
           {open ? <X className="size-5" strokeWidth={2.25} /> : <Menu className="size-5" strokeWidth={2.25} />}
         </button>
       </nav>
-      {!open && <ScrollProgress />}
 
       <AnimatePresence>
         {open && (
@@ -116,7 +117,7 @@ export function Nav() {
                     href={l.href}
                     onClick={() => setOpen(false)}
                     aria-current={active(l.href) ? "page" : undefined}
-                    className="flex items-center justify-between border-b border-line py-3.5 font-display text-[clamp(1.4rem,6vw,1.75rem)] font-bold tracking-[-0.02em] text-ink aria-[current=page]:text-purple-deep"
+                    className="flex items-center justify-between border-b border-line py-3 font-display text-[clamp(1.3rem,5.6vw,1.6rem)] font-bold tracking-[-0.02em] text-ink aria-[current=page]:text-purple-deep"
                   >
                     {l.label}
                   </Link>

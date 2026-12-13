@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Bug, Lightbulb, ShieldCheck } from "lucide-react";
+import { Creature } from "@/components/mascot/Creature";
+import type { CreatureId } from "@/components/mascot/creatures";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { Peek } from "@/components/site/Family";
 import { ContactForm } from "@/components/site/ContactForm";
 import { Faq, type QA } from "@/components/site/Faq";
 import { PageHero, PageTransition } from "@/components/site/Page";
@@ -35,9 +38,19 @@ const faq: QA[] = [
     q: "Is MIMO really free?",
     a: (
       <p>
-        Yes. MIMO is free to get started and needs no credit card. To keep it fast for everyone, the free plan has fair-use
-        limits. We may add paid options for heavy use later, but we&apos;ll never charge you without asking first. See{" "}
-        <Link href="/#pricing">how free works</Link>.
+        Yes. MIMO Free is a complete plan, not a trial, and needs no credit card. It includes memory, research, voice,
+        images, the personalities and MIMO Labs. MIMO Plus and MIMO Pro add more capacity for people who need it. See{" "}
+        <Link href="/pricing/">the plans</Link>.
+      </p>
+    ),
+  },
+  {
+    q: "What is MIMO Labs?",
+    a: (
+      <p>
+        A separate space where you can try experiments before they&apos;re ready: new personalities, voice experiences,
+        interaction styles and early features. It&apos;s free on every plan, including MIMO Free.{" "}
+        <Link href="/labs/">Visit MIMO Labs</Link>.
       </p>
     ),
   },
@@ -80,15 +93,6 @@ const faq: QA[] = [
     ),
   },
   {
-    q: "Is MIMO open source?",
-    a: (
-      <p>
-        The website&apos;s code is public on <a href={SITE.repo}>GitHub</a> so anyone can see how it&apos;s built, but it
-        isn&apos;t released under an open-source licence. You&apos;re very welcome to report bugs and suggest ideas there.
-      </p>
-    ),
-  },
-  {
     q: "How do I get my data deleted or make a privacy request?",
     a: (
       <p>
@@ -104,15 +108,17 @@ const ways = [
     icon: Bug,
     title: "Found a bug?",
     text: "Tell us what happened. Screenshots help.",
-    href: `${SITE.issues}/new?labels=bug&title=${encodeURIComponent("Bug: ")}`,
-    cta: "Report on GitHub",
+    href: mailto("Bug report", "What happened?\n\nWhat did you expect?\n\nDevice and browser:"),
+    cta: "Email a bug report",
+    who: "peanut" as CreatureId,
   },
   {
     icon: Lightbulb,
     title: "Got an idea?",
     text: "Features, characters, anything that would make MIMO better.",
-    href: `${SITE.issues}/new?labels=idea&title=${encodeURIComponent("Idea: ")}`,
-    cta: "Suggest on GitHub",
+    href: mailto("Feature idea"),
+    cta: "Email your idea",
+    who: "lemon" as CreatureId,
   },
   {
     icon: ShieldCheck,
@@ -120,6 +126,7 @@ const ways = [
     text: "Access, correction or deletion of your data.",
     href: mailto("Privacy request"),
     cta: "Email us privately",
+    who: "tofu" as CreatureId,
   },
 ];
 
@@ -132,9 +139,10 @@ export default function Support() {
 
       {/* Quick routes */}
       <section className="px-[max(5vw,16px)] pb-16">
-        <Stagger className="mx-auto grid max-w-[1180px] gap-4 sm:grid-cols-3" gap={0.08}>
-          {ways.map((w) => (
-            <StaggerItem key={w.title}>
+        <Stagger className="mx-auto grid max-w-[1180px] gap-x-4 gap-y-16 pt-10 sm:grid-cols-3" gap={0.08}>
+          {ways.map((w, i) => (
+            <StaggerItem key={w.title} className="relative">
+              <Peek who={w.who} mood={i === 0 ? "surprised" : i === 1 ? "thinking" : "happy"} tilt={i === 1 ? 6 : -5} className="right-6 z-10" size="w-14 sm:w-16" />
               <a
                 href={w.href}
                 className="group flex h-full flex-col rounded-[28px] border-2 border-line p-6 transition-[border-color,translate,background-color] duration-300 hover:-translate-y-1 hover:border-lav-3 hover:bg-lav"
@@ -158,9 +166,12 @@ export default function Support() {
         <div className="mx-auto grid max-w-[1180px] items-start gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-14">
           <div>
             <Reveal>
-              <h2 id="faq" className="text-[clamp(2rem,4.4vw,3rem)] leading-[1.05] font-extrabold">
-                Frequently asked questions
-              </h2>
+              <div className="flex items-end justify-between gap-4">
+                <h2 id="faq" className="text-[clamp(2rem,4.4vw,3rem)] leading-[1.05] font-extrabold">
+                  Frequently asked questions
+                </h2>
+                <Creature id="wedge" mood="thinking" label="" className="h-16 w-auto shrink-0 sm:h-20" />
+              </div>
             </Reveal>
             <Reveal delay={0.08} className="mt-8">
               <Faq items={faq} />

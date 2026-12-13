@@ -70,11 +70,6 @@ const sections: Section[] = [
           improve MIMO. Legal basis: our legitimate interest in responding to people who contact us, or taking steps you
           ask for (Article 6(1)(f) and (b) GDPR).
         </p>
-        <h3>GitHub issues</h3>
-        <p>
-          If you report a bug or suggest a feature on our public GitHub repository, your post and GitHub username are
-          public and are handled under GitHub&apos;s own terms and privacy statement.
-        </p>
       </>
     ),
   },
@@ -98,7 +93,7 @@ const sections: Section[] = [
         <p>We only share personal data with service providers that help us run MIMO:</p>
         <ul>
           <li>
-            <strong>GitHub, Inc.</strong> hosts this website and our code (see the{" "}
+            <strong>GitHub, Inc.</strong> hosts this website (see the{" "}
             <A href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">
               GitHub Privacy Statement
             </A>
@@ -199,7 +194,7 @@ export default function Privacy() {
     <LegalPage
       eyebrow="Privacy"
       title="Privacy Policy"
-      who="pebble"
+      who="tofu"
       intro={<p>Plain language, no surprises. Here&apos;s what happens to your data when you use MIMO.</p>}
       sections={sections}
     />

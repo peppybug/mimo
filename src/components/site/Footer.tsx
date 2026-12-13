@@ -14,7 +14,8 @@ const columns = [
     links: [
       { href: "/#features", label: "Features" },
       { href: "/#about", label: "The crew" },
-      { href: "/#pricing", label: "Pricing" },
+      { href: "/pricing/", label: "Pricing" },
+      { href: "/labs/", label: "MIMO Labs" },
       { href: "/changelog/", label: "Changelog" },
     ],
   },
@@ -22,6 +23,7 @@ const columns = [
     title: "Company",
     links: [
       { href: "/about/", label: "About MIMO" },
+      { href: "/life/", label: "MIMO Life" },
       { href: "/support/", label: "Contact & support" },
       { href: "/support/#faq", label: "FAQ" },
     ],
@@ -50,10 +52,6 @@ const socials = [
   {
     name: "Discord",
     d: "M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.2.4c1.5.4 2.2.9 3 1.5a13.3 13.3 0 0 0-12 0c.8-.6 1.6-1.1 3-1.5L8.8 4a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.7a16.7 16.7 0 0 0 5 2.6l1.1-1.7a10 10 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3c-.5.3-1.1.6-1.7.8l1.1 1.7a16.6 16.6 0 0 0 5-2.6c.4-4.3-.7-8-3-11.4ZM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z",
-  },
-  {
-    name: "GitHub",
-    d: "M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.1-1.46-1.1-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.1.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.3 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2Z",
   },
 ];
 
@@ -91,17 +89,7 @@ export function Footer() {
           <ul className="flex gap-2 lg:order-none" aria-label="MIMO on social media">
             {socials.map((s) => (
               <li key={s.name}>
-                {s.name === "GitHub" ? (
-                  <a
-                    href={SITE.repo}
-                    aria-label="MIMO on GitHub"
-                    className="grid size-11 place-items-center rounded-full bg-lav text-ink transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-lime"
-                  >
-                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
-                      <path d={s.d} />
-                    </svg>
-                  </a>
-                ) : (
+
                 <button
                   type="button"
                   onClick={() => launch("social")}
@@ -112,7 +100,6 @@ export function Footer() {
                     <path d={s.d} />
                   </svg>
                 </button>
-                )}
               </li>
             ))}
           </ul>

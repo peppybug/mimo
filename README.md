@@ -51,17 +51,17 @@ or when run manually from the Actions tab.
 
 ```
 src/
-  app/                    home, /about, /support, /changelog, /privacy, /terms, /cookies, 404, sitemap, robots
-  lib/site.ts             contact email, repo links, team name, "last updated" date for the legal pages
+  app/                    home, /pricing, /labs, /life, /about, /support, /changelog, /privacy, /terms, /cookies, 404, sitemap, robots
+  lib/site.ts             contact email, team name, "last updated" date for the legal pages
   lib/changelog.ts        the public changelog: add an entry whenever something visible ships
   components/
     mascot/creatures.ts   shapes, colours, faces and profiles for all 14 creatures
     mascot/Creature.tsx   renders one creature: 4 moods, body squash/tilt/stretch, blink, eye tracking
-    motion/Reveal.tsx     scroll motion: Reveal, Stagger/StaggerItem, Parallax, ScrollProgress
+    motion/Reveal.tsx     scroll motion: Reveal, Stagger/StaggerItem, Parallax
     consent/Consent.tsx   cookie notice + settings; useConsent().allows("analytics") gates anything optional
-    ui/                   Button, Logo, LaunchDialog (placeholder flow for every CTA), GithubIcon
+    ui/                   Button, Logo, LaunchDialog (placeholder flow for every CTA)
     site/                 Nav, Hero, Features, MeetMimo, FreeAI, FinalCta, Footer, Page (transitions + page hero),
-                          LegalPage, Faq, ContactForm, Shapes
+                          LegalPage, Faq, ContactForm, Family (Peek, FamilyRow), LaunchButton, Shapes
 ```
 
 ### Motion

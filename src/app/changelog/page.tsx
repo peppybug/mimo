@@ -5,7 +5,7 @@ import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { PageHero, PageTransition } from "@/components/site/Page";
 import { ButtonLink } from "@/components/ui/Button";
 import { CHANGELOG, type Change } from "@/lib/changelog";
-import { SITE } from "@/lib/site";
+import type { CreatureId } from "@/components/mascot/creatures";
 
 export const metadata: Metadata = {
   title: "Changelog",
@@ -17,6 +17,9 @@ const tagStyle: Record<Change["tag"], string> = {
   improved: "bg-lav-2 text-purple-deep",
   fixed: "bg-[#ffe3e3] text-[#b42318]",
 };
+
+// A different family member signs off each release
+const signers: CreatureId[] = ["bean", "puddle", "nib", "lemon", "drip", "scoop", "peanut", "wedge", "tofu"];
 
 export default function Changelog() {
   return (
@@ -35,8 +38,8 @@ export default function Changelog() {
               <p className="mt-1 text-xl font-semibold">The MIMO app and free accounts.</p>
               <p className="mt-1 text-white/75">That&apos;s the big one. It will show up here the day it&apos;s ready.</p>
             </div>
-            <ButtonLink href={SITE.repo} variant="lime" className="self-start sm:self-center">
-              Follow on GitHub
+            <ButtonLink href="/support/" variant="lime" className="self-start sm:self-center">
+              Ask us anything
             </ButtonLink>
           </Reveal>
 
@@ -47,7 +50,7 @@ export default function Changelog() {
               <li key={r.title} className="relative grid gap-3 pb-14 pl-9 md:grid-cols-[13rem_1fr] md:gap-0 md:pl-0">
                 <span
                   aria-hidden
-                  className={`absolute top-1.5 left-0 size-4 rounded-full border-[3px] border-white ring-2 md:left-[13rem] ${i === 0 ? "bg-lime ring-ink" : "bg-purple ring-lav-3"}`}
+                  className={`absolute top-1.5 left-0 size-4 rounded-full border-[3px] border-white ring-2 md:left-[13rem] ${i === 0 ? "bg-lime ring-lime/40" : "bg-purple ring-lav-3"}`}
                 />
                 <Reveal y={16} className="md:pt-0.5 md:pr-8">
                   <time dateTime={r.iso} className="font-display text-[0.8125rem] font-bold text-ink-3">
@@ -58,6 +61,12 @@ export default function Changelog() {
                       <Sparkles className="size-3" aria-hidden /> Latest
                     </span>
                   )}
+                  <Creature
+                    id={signers[i % signers.length]}
+                    mood={i === 0 ? "hi" : "happy"}
+                    label=""
+                    className="mt-5 hidden h-14 w-auto md:block"
+                  />
                 </Reveal>
                 <div className="md:pl-10">
                   <Reveal y={20}>

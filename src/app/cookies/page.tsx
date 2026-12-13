@@ -100,7 +100,7 @@ export default function Cookies() {
     <LegalPage
       eyebrow="Cookies"
       title="Cookie Policy"
-      who="boot"
+      who="scoop"
       intro={<p>Spoiler: there&apos;s almost nothing to see here, and that&apos;s on purpose.</p>}
       sections={sections}
     />

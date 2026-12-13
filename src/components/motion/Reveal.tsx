@@ -5,7 +5,7 @@
  * MotionConfig reducedMotion="user" (Providers) turns the movement off for people
  * who ask for less motion; the fades stay.
  */
-import { motion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
+import { motion, useScroll, useTransform } from "motion/react";
 import { useRef, type ComponentProps, type ReactNode } from "react";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -96,16 +96,4 @@ export function Parallax({ children, className, speed = 60 }: { children: ReactN
       {children}
     </motion.div>
   );
-}
-
-/** Scroll progress of the whole page, smoothed. */
-export function usePageProgress(): MotionValue<number> {
-  const { scrollYProgress } = useScroll();
-  return useSpring(scrollYProgress, { stiffness: 200, damping: 30, restDelta: 0.001 });
-}
-
-/** A thin lime bar along the top edge that fills as you scroll. */
-export function ScrollProgress() {
-  const scaleX = usePageProgress();
-  return <motion.div aria-hidden style={{ scaleX }} className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] origin-left bg-lime" />;
 }

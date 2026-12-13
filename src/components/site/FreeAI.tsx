@@ -1,16 +1,17 @@
 "use client";
 
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Check } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import { Button } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 const included = [
-  "Everyday conversations with MIMO",
-  "The whole crew: every personality",
-  "Help with writing, ideas and plans",
-  "No credit card to sign up",
+  "Capable models, including selected advanced ones",
+  "Personal memory and every MIMO personality",
+  "Coding, research, voice, images and files",
+  "MIMO Labs, with no subscription needed",
 ];
 
 export function FreeAI() {
@@ -20,16 +21,22 @@ export function FreeAI() {
       <div className="mx-auto grid max-w-[1280px] items-center gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-20 xl:px-8">
         <Reveal>
           <h2 id="pricing-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-extrabold">
-            Great AI shouldn&apos;t have a paywall.
+            Intelligence shouldn&apos;t be a luxury.
           </h2>
           <p className="mt-6 max-w-[34rem] text-lg text-ink-2">
-            The most helpful technology of our time shouldn&apos;t only be for people who can pay for another subscription.
-            Students, curious minds, small businesses and anyone with a question deserve a great assistant too.
+            MIMO believes everyone deserves access to powerful AI. We keep the essentials free, make personalization part of
+            the experience, and give everyone room to explore.
           </p>
           <p className="mt-4 max-w-[34rem] text-lg text-ink-2">
-            That&apos;s why MIMO starts free. We keep it sustainable with fair-use limits rather than locking the good parts
-            away, and our aim is for the free plan to stay genuinely useful as MIMO grows.
+            Paid plans exist for people who need more capacity, not because the best parts of AI should be reserved for those
+            who can afford them.
           </p>
+          <Link
+            href="/pricing/"
+            className="mt-8 inline-flex min-h-11 items-center gap-1.5 font-display text-[0.9375rem] font-semibold text-purple-deep underline decoration-2 underline-offset-4 hover:text-ink"
+          >
+            Compare Free, Plus and Pro <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />
+          </Link>
         </Reveal>
 
         {/* Plan, with Mimo and Boot perched on the edge */}
@@ -39,10 +46,10 @@ export function FreeAI() {
               <Creature id="boot" mood="happy" track className="-mr-4 w-20 -rotate-6 sm:w-24" label="" />
               <Creature id="mimo" mood="happy" track className="w-28 rotate-6 sm:w-36" label="" />
             </div>
-            <p className="font-display text-[0.875rem] font-bold text-purple-deep">Free plan</p>
+            <p className="font-display text-[0.875rem] font-bold text-purple-deep">MIMO Free</p>
             <p className="mt-3 flex items-baseline gap-2">
-              <span className="text-[4.75rem] leading-none font-black tracking-[-0.04em]">$0</span>
-              <span className="font-medium text-ink-2">to get started</span>
+              <span className="text-[4.75rem] leading-none font-black tracking-[-0.04em]">€0</span>
+              <span className="font-medium text-ink-2">not a trial</span>
             </p>
             <Stagger as="ul" className="mt-8 space-y-3.5" gap={0.09}>
               {included.map((t) => (
@@ -58,7 +65,7 @@ export function FreeAI() {
               Get started — it&apos;s free
             </Button>
             <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-3">
-              Fair-use limits apply so the free plan stays fast for everyone. Paid options for heavy use may come later.
+              Fair-use limits apply so MIMO stays fast for everyone. Need more room? MIMO Plus and MIMO Pro add capacity.
             </p>
           </div>
         </Reveal>

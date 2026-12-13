@@ -79,13 +79,21 @@ const sections: Section[] = [
   },
   {
     id: "free",
-    title: "The free plan",
+    title: "Plans and payment",
     body: (
-      <p>
-        MIMO is designed to be free to get started. To keep it fast for everyone, the free plan will have fair-use limits.
-        We may offer paid options for heavy use in the future. We&apos;ll never charge you anything without telling you the
-        price first and getting your clear agreement.
-      </p>
+      <>
+        <p>
+          MIMO Free costs nothing and isn&apos;t a trial. MIMO Plus and MIMO Pro are optional paid plans with more capacity.
+          The plans we intend to offer are described on our <Link href="/pricing/">pricing page</Link>. Every plan has
+          fair-use limits to keep MIMO fast for everyone.
+        </p>
+        <p>
+          MIMO hasn&apos;t launched, so no plan can be bought yet, and plans and prices may change before launch. Paid plans
+          will come with their own terms for billing, renewal, cancellation and your right of withdrawal, which we&apos;ll
+          show you before you buy. We&apos;ll never charge you anything without telling you the price first and getting your
+          clear agreement.
+        </p>
+      </>
     ),
   },
   {
@@ -109,10 +117,7 @@ const sections: Section[] = [
           design, text and artwork belong to MIMO. You may share screenshots and links to talk about MIMO, but please
           don&apos;t use our characters or branding to sell things or in a way that suggests we&apos;re involved.
         </p>
-        <p>
-          The website&apos;s source code is published on GitHub so people can see how it&apos;s built. Publishing it doesn&apos;t
-          make it open source. Unless the repository says otherwise, all rights are reserved.
-        </p>
+        <p>All rights not expressly granted in these terms are reserved.</p>
       </>
     ),
   },
@@ -131,7 +136,7 @@ const sections: Section[] = [
     title: "Links to other sites",
     body: (
       <p>
-        The site links to services run by others, such as GitHub. We&apos;re not responsible for their content or how they
+        The site may link to services run by others. We&apos;re not responsible for their content or how they
         handle your data. Their own terms and privacy policies apply.
       </p>
     ),
@@ -196,7 +201,7 @@ export default function Terms() {
     <LegalPage
       eyebrow="Terms"
       title="Terms of Service"
-      who="moon"
+      who="peanut"
       intro={<p>The ground rules for using MIMO, written to be read rather than skimmed.</p>}
       sections={sections}
     />

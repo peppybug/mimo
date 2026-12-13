@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { GithubIcon } from "@/components/ui/GithubIcon";
 import { Creature } from "@/components/mascot/Creature";
 import type { CrewId } from "@/components/mascot/creatures";
 import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { EVERYONE, FamilyRow } from "@/components/site/Family";
 import { PageHero, PageTransition } from "@/components/site/Page";
 import { Blob } from "@/components/site/Shapes";
 import { ButtonLink } from "@/components/ui/Button";
@@ -45,8 +45,8 @@ const values: { who: CrewId; title: string; text: string; tint: string }[] = [
 
 const how = [
   {
-    title: "Built in the open",
-    text: "The code for this website is public on GitHub, so you can see exactly how it's made.",
+    title: "Made by hand",
+    text: "We design the characters, write the code and test every detail ourselves. Nothing is rushed out of the door.",
   },
   {
     title: "Small steps, shipped often",
@@ -150,10 +150,33 @@ export default function About() {
               </p>
               <p className="mt-4 text-lg text-ink-2">
                 And then there&apos;s the crew. Mimo, Pebble, Flick, Moon and Boot started as sketches and became the faces of
-                MIMO. They&apos;ll be with you in every chat.
+                MIMO. They&apos;ll be with you in every chat, and their nine cousins drop by whenever they can.
               </p>
             </Reveal>
           </div>
+        </div>
+      </section>
+
+      {/* The whole family */}
+      <section className="px-[max(5vw,16px)] pt-20 sm:pt-28">
+        <div className="mx-auto max-w-[1180px] text-center">
+          <Reveal>
+            <p className="font-display text-[0.8125rem] font-bold tracking-wide text-purple-deep uppercase">The whole family</p>
+            <h2 className="mx-auto mt-3 max-w-[20ch] text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05] font-extrabold">
+              Fourteen characters, one MIMO.
+            </h2>
+          </Reveal>
+          <Reveal delay={0.1} className="mt-12">
+            <FamilyRow ids={EVERYONE} />
+          </Reveal>
+          <Reveal delay={0.16}>
+            <Link
+              href="/life/"
+              className="mt-10 inline-flex min-h-11 items-center gap-1.5 font-display text-[0.875rem] font-semibold text-purple-deep underline decoration-2 underline-offset-4 hover:text-ink"
+            >
+              Step into MIMO Life <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />
+            </Link>
+          </Reveal>
         </div>
       </section>
 
@@ -163,7 +186,7 @@ export default function About() {
           <div>
             <Reveal>
               <p className="font-display text-[0.8125rem] font-bold tracking-wide text-purple-deep uppercase">How MIMO is made</p>
-              <h2 className="mt-3 text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05] font-extrabold">Actively developed, out in the open.</h2>
+              <h2 className="mt-3 text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05] font-extrabold">Actively developed, one step at a time.</h2>
             </Reveal>
             <Stagger as="ol" className="mt-10 space-y-6" gap={0.1}>
               {how.map((h, i) => (
@@ -177,8 +200,8 @@ export default function About() {
               ))}
             </Stagger>
             <Reveal className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <ButtonLink href={SITE.repo} variant="ink">
-                <GithubIcon /> MIMO on GitHub
+              <ButtonLink href="/changelog/" variant="ink">
+                Read the changelog
               </ButtonLink>
               <ButtonLink href="/support/" variant="outline">
                 Send us feedback
@@ -192,7 +215,7 @@ export default function About() {
             <ol className="mt-6 space-y-6">
               {recent.map((r, i) => (
                 <li key={r.title} className="relative pl-7">
-                  <span aria-hidden className={`absolute top-1.5 left-0 size-3 rounded-full ${i === 0 ? "bg-lime ring-2 ring-ink" : "bg-purple"}`} />
+                  <span aria-hidden className={`absolute top-1.5 left-0 size-3 rounded-full ${i === 0 ? "bg-lime" : "bg-purple"}`} />
                   <time dateTime={r.iso} className="font-display text-[0.75rem] font-bold text-ink-3">
                     {r.date}
                   </time>

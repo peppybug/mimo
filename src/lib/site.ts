@@ -6,8 +6,6 @@ export const SITE = {
   url: "https://peppybug.github.io/mimo",
   /** Public inbox for support and privacy requests. */
   email: "contact@historycheck.net",
-  repo: "https://github.com/peppybug/mimo",
-  issues: "https://github.com/peppybug/mimo/issues",
   team: "the MIMO team",
   /** Shown on the legal pages. Update it whenever a policy changes. */
   legalUpdated: "13 December 2026",

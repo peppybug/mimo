@@ -9,6 +9,19 @@ export const CHANGELOG: Release[] = [
   {
     date: "13 December 2026",
     iso: "2026-12-13",
+    title: "Plans, Labs and MIMO Life",
+    summary: "See what MIMO Free, Plus and Pro will include, peek into MIMO Labs, and meet the world behind the brand.",
+    changes: [
+      { tag: "new", text: "Pricing page with MIMO Free, MIMO Plus and MIMO Pro, and the principle behind them." },
+      { tag: "new", text: "MIMO Labs page: the experimental space that's free on every plan." },
+      { tag: "new", text: "MIMO Life page: our ambitions, our culture and how far we've come." },
+      { tag: "improved", text: "The extended family now shows up across the site, not just on the home page." },
+      { tag: "improved", text: "A calmer header, without the scroll progress bar." },
+    ],
+  },
+  {
+    date: "13 December 2026",
+    iso: "2026-12-13",
     title: "A proper home for MIMO",
     summary: "New pages to get to know us, a clear privacy story, and a site that moves as nicely as the crew does.",
     changes: [
