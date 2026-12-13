@@ -1,0 +1,74 @@
+/**
+ * The public changelog. Newest first. Add an entry whenever something visible ships.
+ * tag: "new" for something you can now see or do, "improved" for changes to something that existed, "fixed" for bugs.
+ */
+export type Change = { tag: "new" | "improved" | "fixed"; text: string };
+export type Release = { date: string; iso: string; title: string; summary: string; changes: Change[] };
+
+export const CHANGELOG: Release[] = [
+  {
+    date: "13 December 2026",
+    iso: "2026-12-13",
+    title: "A proper home for MIMO",
+    summary: "New pages to get to know us, a clear privacy story, and a site that moves as nicely as the crew does.",
+    changes: [
+      { tag: "new", text: "About page: our mission, who builds MIMO and how we work." },
+      { tag: "new", text: "Contact & support page with answers to common questions and a way to reach us." },
+      { tag: "new", text: "This changelog, so you can follow along as MIMO takes shape." },
+      { tag: "new", text: "Privacy Policy, Terms of Service and Cookie Policy, written in plain language." },
+      { tag: "new", text: "Cookie settings. Spoiler: we don't use tracking cookies." },
+      { tag: "improved", text: "Smooth scroll animations and page transitions across the site." },
+      { tag: "improved", text: "Cleaner, flatter buttons." },
+      { tag: "improved", text: "Better layouts on phones and small tablets." },
+    ],
+  },
+  {
+    date: "12 December 2026",
+    iso: "2026-12-12",
+    title: "Our first ad",
+    summary: "A short brand spot starring the crew, in vertical and widescreen versions.",
+    changes: [
+      { tag: "new", text: "A 23-second brand video, made with the same mascots and type you see on this site." },
+      { tag: "new", text: "Widescreen cut, plus a version with a voice-over." },
+    ],
+  },
+  {
+    date: "12 December 2026",
+    iso: "2026-12-12",
+    title: "MIMO is online",
+    summary: "The website went live, with automatic updates whenever we ship.",
+    changes: [
+      { tag: "new", text: "The site is published on GitHub Pages." },
+      { tag: "new", text: "Every change we make is built and deployed automatically." },
+    ],
+  },
+  {
+    date: "12 December 2026",
+    iso: "2026-12-12",
+    title: "Meet the crew",
+    summary: "Mimo got friends: five characters, one for every mood, plus an extended family.",
+    changes: [
+      { tag: "new", text: "Mimo, Pebble, Flick, Moon and Boot, each with their own personality." },
+      { tag: "new", text: "Moods (hello, happy, thinking, surprised), blinking and eyes that follow your pointer." },
+      { tag: "new", text: "Nine more characters in the extended family. Boop them." },
+      { tag: "improved", text: "The crew now appears throughout the site, from the hero to the footer." },
+    ],
+  },
+  {
+    date: "12 December 2026",
+    iso: "2026-12-12",
+    title: "A brighter MIMO",
+    summary: "A full visual redesign around lavender, purple and electric lime.",
+    changes: [
+      { tag: "new", text: "New colours and typography, with playful shapes throughout." },
+      { tag: "new", text: "We explored fourteen different creature designs before choosing the crew." },
+    ],
+  },
+  {
+    date: "12 December 2026",
+    iso: "2026-12-12",
+    title: "Hello, world",
+    summary: "The very first version of the MIMO website.",
+    changes: [{ tag: "new", text: "Landing page introducing MIMO: a free AI assistant with a little personality." }],
+  },
+];

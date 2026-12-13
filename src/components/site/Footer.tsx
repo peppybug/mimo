@@ -4,13 +4,39 @@ import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { Creature } from "@/components/mascot/Creature";
 import { useLaunch } from "@/components/ui/LaunchDialog";
+import { CookieSettingsButton } from "@/components/consent/Consent";
+import { Reveal } from "@/components/motion/Reveal";
+import { SITE } from "@/lib/site";
 
-const links = [
-  { href: "/#about", label: "About" },
-  { href: "/#features", label: "Features" },
-  { href: "/privacy", label: "Privacy" },
-  { href: "/terms", label: "Terms" },
+const columns = [
+  {
+    title: "Product",
+    links: [
+      { href: "/#features", label: "Features" },
+      { href: "/#about", label: "The crew" },
+      { href: "/#pricing", label: "Pricing" },
+      { href: "/changelog/", label: "Changelog" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "/about/", label: "About MIMO" },
+      { href: "/support/", label: "Contact & support" },
+      { href: "/support/#faq", label: "FAQ" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { href: "/privacy/", label: "Privacy Policy" },
+      { href: "/terms/", label: "Terms of Service" },
+      { href: "/cookies/", label: "Cookie Policy" },
+    ],
+  },
 ];
+const linkCls =
+  "inline-flex min-h-10 items-center rounded-lg font-semibold text-ink-2 transition-colors hover:text-purple-deep";
 
 const socials = [
   {
@@ -36,28 +62,46 @@ export function Footer() {
   return (
     <footer className="overflow-hidden px-[max(5vw,16px)] pt-20 pb-8">
       <div className="mx-auto max-w-[1280px] xl:px-8">
-        <div className="flex flex-col gap-10 md:flex-row md:items-start md:justify-between">
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:justify-between">
           <div className="max-w-xs">
             <Logo />
             <p className="mt-4 text-ink-2">A friendlier way to use AI.</p>
           </div>
-          <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-2 gap-y-1">
-              {links.map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    className="inline-flex min-h-11 items-center rounded-full px-3 font-semibold text-ink-2 transition-colors hover:bg-lav hover:text-ink"
-                  >
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-8 sm:grid-cols-3 md:gap-x-14">
+            {columns.map((c) => (
+              <div key={c.title}>
+                <p className="font-display text-[0.75rem] font-bold tracking-wide text-ink-3 uppercase">{c.title}</p>
+                <ul className="mt-3 space-y-0.5">
+                  {c.links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className={linkCls}>
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                  {c.title === "Legal" && (
+                    <li>
+                      <CookieSettingsButton className={linkCls} />
+                    </li>
+                  )}
+                </ul>
+              </div>
+            ))}
           </nav>
-          <ul className="flex gap-2" aria-label="MIMO on social media">
+          <ul className="flex gap-2 lg:order-none" aria-label="MIMO on social media">
             {socials.map((s) => (
               <li key={s.name}>
+                {s.name === "GitHub" ? (
+                  <a
+                    href={SITE.repo}
+                    aria-label="MIMO on GitHub"
+                    className="grid size-11 place-items-center rounded-full bg-lav text-ink transition-[transform,background-color] duration-200 hover:-translate-y-0.5 hover:bg-lime"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-[18px]" fill="currentColor" aria-hidden>
+                      <path d={s.d} />
+                    </svg>
+                  </a>
+                ) : (
                 <button
                   type="button"
                   onClick={() => launch("social")}
@@ -68,12 +112,14 @@ export function Footer() {
                     <path d={s.d} />
                   </svg>
                 </button>
+                )}
               </li>
             ))}
           </ul>
         </div>
         {/* Giant wordmark with two of the crew perched on it */}
-        <div aria-hidden className="relative mt-16 select-none">
+        <Reveal kind="fade" className="relative mt-16 select-none">
+        <div aria-hidden>
           <p className="text-center font-display text-[clamp(5rem,24vw,22rem)] leading-[0.8] font-extrabold tracking-[-0.06em] text-lav">mimo</p>
           <div className="absolute top-[-30%] right-[6%] w-[14%] min-w-14 rotate-6">
             <Creature id="mimo" mood="happy" label="" className="h-auto w-full" />
@@ -82,7 +128,13 @@ export function Footer() {
             <Creature id="pebble" label="" className="h-auto w-full" />
           </div>
         </div>
-        <p className="mt-8 text-sm text-ink-3">© 2026 MIMO.</p>
+        </Reveal>
+        <div className="mt-8 flex flex-col gap-2 text-sm text-ink-3 sm:flex-row sm:justify-between">
+          <p>© 2026 MIMO. Made in the EU by {SITE.team}.</p>
+          <a href={`mailto:${SITE.email}`} className="font-semibold hover:text-purple-deep">
+            {SITE.email}
+          </a>
+        </div>
       </div>
     </footer>
   );

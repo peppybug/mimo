@@ -14,7 +14,6 @@
   --color-purple-strong: #8055e8;
   --color-purple-deep: #6a3fd6;
   --color-lime: #c6ff00;
-  --color-lime-press: #9cd300;
   --color-ink: #201633;
   --color-ink-2: #4a3f60;
   --color-ink-3: #6b6182;
@@ -116,4 +115,114 @@ dialog::backdrop {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ---------------- Page transitions (React <ViewTransition>, see components/site/Page.tsx) ---------------- */
+/* The header stays put; only the page content moves. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(.page-out) {
+  animation: 180ms var(--ease-out) both page-fade reverse, 260ms var(--ease-out) both page-lift reverse;
+}
+::view-transition-new(.page-in) {
+  animation: 320ms var(--ease-out) 120ms both page-fade, 520ms var(--ease-out) 60ms both page-rise;
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes page-rise {
+  from {
+    translate: 0 28px;
+    scale: 0.99;
+  }
+}
+@keyframes page-lift {
+  to {
+    translate: 0 -16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* ---------------- Legal documents ---------------- */
+.legal h3 {
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+.legal ul {
+  list-style: none;
+  padding: 0;
+}
+.legal ul > li {
+  position: relative;
+  padding-left: 1.5rem;
+  margin-top: 0.5rem;
+}
+.legal ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.25rem;
+  top: 0.62em;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-purple);
+}
+.legal p a,
+.legal li a {
+  font-weight: 600;
+  color: var(--color-purple-deep);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+.legal strong {
+  color: var(--color-ink);
+}
+.legal table {
+  width: 100%;
+  min-width: 34rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9375rem;
+  border: 2px solid var(--color-line);
+  border-radius: 20px;
+  overflow: hidden;
+}
+.legal th,
+.legal td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.75rem 1rem;
+}
+.legal th {
+  background: var(--color-lav);
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  color: var(--color-ink);
+}
+.legal td {
+  border-top: 2px solid var(--color-line);
+}
+.legal code {
+  font-size: 0.875rem;
+  background: var(--color-lav);
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  color: var(--color-ink);
 }

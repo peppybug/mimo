@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useScroll, useTransform } from "motion/react";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import type { CrewId } from "@/components/mascot/creatures";
 import { Button, buttonClass } from "@/components/ui/Button";
@@ -29,6 +29,12 @@ export function Hero() {
   const launch = useLaunch();
   const [i, setI] = useState(0);
   const boop = boops[i];
+  // As you scroll away, the copy drifts up and the crew sinks a little slower: depth without fuss.
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const copyY = useTransform(scrollYProgress, [0, 1], [0, -60]);
+  const copyFade = useTransform(scrollYProgress, [0, 0.8], [1, 0.25]);
+  const artY = useTransform(scrollYProgress, [0, 1], [0, 90]);
 
   const enter = (delay: number) => ({
     initial: { opacity: 0, y: 20 },
@@ -37,10 +43,10 @@ export function Hero() {
   });
 
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden pt-[72px]">
+    <section ref={ref} aria-labelledby="hero-title" className="relative overflow-hidden pt-[72px]">
       <div className="mx-auto grid max-w-[1280px] items-center gap-4 px-[max(5vw,16px)] pt-10 pb-12 sm:pt-14 lg:grid-cols-[1.1fr_1fr] lg:gap-0 lg:pt-12 lg:pb-8 xl:px-8">
         {/* Copy */}
-        <div className="relative z-10">
+        <motion.div style={{ y: copyY, opacity: copyFade }} className="relative z-10">
           <motion.h1
             id="hero-title"
             {...enter(0.05)}
@@ -77,9 +83,10 @@ export function Hero() {
           <motion.p {...enter(0.42)} className="mt-6 text-[0.95rem] text-ink-3">
             Free plan with fair-use limits. No credit card needed.
           </motion.p>
-        </div>
+        </motion.div>
 
         {/* Mimo and the crew */}
+        <motion.div style={{ y: artY }} className="relative">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -129,6 +136,7 @@ export function Hero() {
             </AnimatePresence>
             <p className="mt-2 hidden text-right text-sm font-medium text-ink-3 sm:block">Tap Mimo to say hi</p>
           </div>
+        </motion.div>
         </motion.div>
       </div>
     </section>

@@ -5,21 +5,20 @@ type Variant = "lime" | "ink" | "outline" | "ghost" | "white";
 type Size = "md" | "lg";
 
 /*
- * Tactile buttons: a solid bottom edge that the button presses into on click.
- * Only transform and box-shadow animate.
+ * Flat pill buttons: no edge underneath. Hover lifts slightly, press settles back.
+ * Only transform and colours animate.
  */
 const base =
   "group relative inline-flex items-center justify-center gap-2 rounded-full font-display font-semibold whitespace-nowrap select-none " +
-  "transition-[transform,box-shadow,background-color,color,border-color] duration-150 ease-[var(--ease-out)] " +
-  "hover:-translate-y-0.5 active:translate-y-[3px] disabled:pointer-events-none disabled:opacity-50";
+  "transition-[transform,background-color,color,border-color] duration-150 ease-[var(--ease-out)] " +
+  "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
-  lime: "bg-lime text-ink shadow-[0_4px_0_var(--color-lime-press)] hover:shadow-[0_6px_0_var(--color-lime-press)] active:shadow-[0_1px_0_var(--color-lime-press)]",
-  ink: "bg-ink text-white shadow-[0_4px_0_#0b0714] hover:shadow-[0_6px_0_#0b0714] active:shadow-[0_1px_0_#0b0714]",
-  white: "bg-white text-ink shadow-[0_4px_0_rgb(32_22_51/0.25)] hover:shadow-[0_6px_0_rgb(32_22_51/0.25)] active:shadow-[0_1px_0_rgb(32_22_51/0.25)]",
-  outline:
-    "border-2 border-line bg-white text-ink shadow-[0_4px_0_var(--color-line)] hover:border-lav-3 hover:shadow-[0_6px_0_var(--color-lav-3)] active:shadow-[0_1px_0_var(--color-lav-3)]",
-  ghost: "text-ink-2 hover:translate-y-0 hover:bg-lav hover:text-ink active:translate-y-0",
+  lime: "bg-lime text-ink hover:bg-[#d4ff3d]",
+  ink: "bg-ink text-white hover:bg-[#2e2147]",
+  white: "bg-white text-ink hover:bg-lav",
+  outline: "border-2 border-line bg-white text-ink hover:border-lav-3 hover:bg-lav",
+  ghost: "text-ink-2 hover:translate-y-0 hover:bg-lav hover:text-ink",
 };
 
 const sizes: Record<Size, string> = {

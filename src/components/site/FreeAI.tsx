@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import { Button } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 const included = [
   "Everyday conversations with MIMO",
@@ -17,7 +18,7 @@ export function FreeAI() {
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="overflow-x-clip px-[max(5vw,16px)] pt-24 pb-28 sm:pt-32 sm:pb-36">
       <div className="mx-auto grid max-w-[1280px] items-center gap-16 lg:grid-cols-[1.15fr_1fr] lg:gap-20 xl:px-8">
-        <div>
+        <Reveal>
           <h2 id="pricing-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-extrabold">
             Great AI shouldn&apos;t have a paywall.
           </h2>
@@ -29,10 +30,10 @@ export function FreeAI() {
             That&apos;s why MIMO starts free. We keep it sustainable with fair-use limits rather than locking the good parts
             away, and our aim is for the free plan to stay genuinely useful as MIMO grows.
           </p>
-        </div>
+        </Reveal>
 
         {/* Plan, with Mimo and Boot perched on the edge */}
-        <div className="relative mx-auto w-full max-w-[28rem] pt-16">
+        <Reveal y={50} delay={0.1} className="relative mx-auto w-full max-w-[28rem] pt-16">
           <div className="relative rounded-[40px] bg-lav p-8 sm:p-10">
             <div aria-hidden className="absolute right-2 bottom-full flex translate-y-[14%] items-end sm:-right-6">
               <Creature id="boot" mood="happy" track className="-mr-4 w-20 -rotate-6 sm:w-24" label="" />
@@ -43,16 +44,16 @@ export function FreeAI() {
               <span className="text-[4.75rem] leading-none font-black tracking-[-0.04em]">$0</span>
               <span className="font-medium text-ink-2">to get started</span>
             </p>
-            <ul className="mt-8 space-y-3.5">
+            <Stagger as="ul" className="mt-8 space-y-3.5" gap={0.09}>
               {included.map((t) => (
-                <li key={t} className="flex items-start gap-3 font-medium">
+                <StaggerItem as="li" key={t} className="flex items-start gap-3 font-medium">
                   <span className="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-lime">
                     <Check className="size-3.5" strokeWidth={3.5} aria-hidden />
                   </span>
                   {t}
-                </li>
+                </StaggerItem>
               ))}
-            </ul>
+            </Stagger>
             <Button size="lg" className="mt-9 w-full" onClick={() => launch("start")}>
               Get started — it&apos;s free
             </Button>
@@ -60,7 +61,7 @@ export function FreeAI() {
               Fair-use limits apply so the free plan stays fast for everyone. Paid options for heavy use may come later.
             </p>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

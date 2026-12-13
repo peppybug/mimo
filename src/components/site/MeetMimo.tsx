@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import { CREW, FAMILY, PROFILES, type CrewId } from "@/components/mascot/creatures";
 import { Blob, Wave } from "./Shapes";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 const crew = Object.keys(CREW) as CrewId[];
 
@@ -60,15 +61,17 @@ function Everywhere() {
   ];
   return (
     <div className="mt-24">
-      <h3 className="text-[clamp(1.5rem,2.6vw,2rem)] font-bold">Little faces, everywhere you meet MIMO.</h3>
-      <ul className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <Reveal>
+        <h3 className="text-[clamp(1.5rem,2.6vw,2rem)] font-bold">Little faces, everywhere you meet MIMO.</h3>
+      </Reveal>
+      <Stagger as="ul" className="mt-8 grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-4" gap={0.1}>
         {tiles.map((t) => (
-          <li key={t.label} className="flex flex-col items-center justify-between gap-5 rounded-[32px] bg-white/60 px-4 pt-8 pb-5">
+          <StaggerItem as="li" kind="pop" key={t.label} className="flex flex-col items-center justify-between gap-5 rounded-[32px] bg-white/60 px-4 pt-8 pb-5">
             <div className="grid min-h-32 place-items-center">{t.art}</div>
             <span className="font-display text-[0.8125rem] font-semibold text-ink-2">{t.label}</span>
-          </li>
+          </StaggerItem>
         ))}
-      </ul>
+      </Stagger>
     </div>
   );
 }
@@ -84,19 +87,21 @@ function Family() {
   const [boops, setBoops] = useState<Partial<Record<FamilyId, number>>>({});
   return (
     <div className="mt-24">
-      <h3 className="text-[clamp(1.5rem,2.6vw,2rem)] font-bold">…and the extended family.</h3>
-      <p className="mt-2 max-w-[34rem] text-ink-2">They don&apos;t have jobs yet. Mostly they hang around. Go on, boop one.</p>
-      <ul className="mt-8 flex flex-wrap items-start justify-center gap-x-2 gap-y-4 sm:justify-between">
+      <Reveal>
+        <h3 className="text-[clamp(1.5rem,2.6vw,2rem)] font-bold">…and the extended family.</h3>
+        <p className="mt-2 max-w-[34rem] text-ink-2">They don&apos;t have jobs yet. Mostly they hang around. Go on, boop one.</p>
+      </Reveal>
+      <Stagger as="ul" gap={0.06} className="mt-8 flex flex-wrap items-start justify-center gap-x-2 gap-y-4 sm:justify-between">
         {family.map((id, n) => {
           const k = boops[id];
           const mood = k === undefined ? "hi" : cycle[k % cycle.length];
           return (
-            <li key={id} className={familyLift[n]}>
+            <StaggerItem as="li" kind="pop" key={id} className={familyLift[n]}>
               <button
                 type="button"
                 onClick={() => setBoops((b) => ({ ...b, [id]: (b[id] ?? -1) + 1 }))}
                 aria-label={`Boop ${FAMILY[id].name}`}
-                className="group flex w-[6.5rem] flex-col items-center gap-1 rounded-3xl p-1 sm:w-[7.5rem]"
+                className="group flex w-[5.75rem] flex-col items-center gap-1 rounded-3xl p-1 min-[400px]:w-[6.5rem] sm:w-[7.5rem]"
               >
                 <span
                   className="block w-full transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-translate-y-2 group-active:scale-90"
@@ -106,10 +111,10 @@ function Family() {
                 </span>
                 <span className="font-display text-[0.75rem] font-semibold text-ink-3">{FAMILY[id].name}</span>
               </button>
-            </li>
+            </StaggerItem>
           );
         })}
-      </ul>
+      </Stagger>
     </div>
   );
 }
@@ -127,7 +132,7 @@ export function MeetMimo() {
         <div className="mx-auto max-w-[1280px] xl:px-8">
           <div className="grid items-center gap-14 lg:grid-cols-[1fr_1fr] lg:gap-20">
             {/* Big creature + ID card */}
-            <div className="relative order-2 lg:order-1">
+            <Reveal kind="pop" className="relative order-2 lg:order-1">
               <Blob variant={1} className="absolute inset-[4%] h-[92%] w-[92%] text-white" />
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -156,10 +161,10 @@ export function MeetMimo() {
                   </div>
                 ))}
               </dl>
-            </div>
+            </Reveal>
 
             {/* Copy + pickers */}
-            <div className="order-1 lg:order-2">
+            <Reveal className="order-1 lg:order-2">
               <h2 id="about-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-extrabold">
                 Say hello to Mimo and the crew.
               </h2>
@@ -223,7 +228,7 @@ export function MeetMimo() {
                   </motion.p>
                 </AnimatePresence>
               </div>
-            </div>
+            </Reveal>
           </div>
 
           <Everywhere />

@@ -6,6 +6,7 @@ import type { CrewId } from "@/components/mascot/creatures";
 import { Button } from "@/components/ui/Button";
 import { useLaunch } from "@/components/ui/LaunchDialog";
 import { Blob, Squiggle } from "./Shapes";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 export function FinalCta() {
   const launch = useLaunch();
@@ -24,8 +25,8 @@ export function FinalCta() {
         <Squiggle className="animate-bob absolute top-[12%] right-[38%] hidden w-20 text-purple-strong [--r:10deg] md:block" />
 
         <div className="mx-auto grid max-w-[1180px] items-end gap-8 md:grid-cols-[1.25fr_1fr]">
-          <div className="pb-6 md:pb-24">
-            <h2 id="cta-title" className="max-w-[14ch] text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.03] font-extrabold text-ink">
+          <Reveal className="pb-6 md:pb-24">
+            <h2 id="cta-title" className="max-w-[14ch] text-[clamp(1.85rem,8.2vw,4.5rem)] sm:text-[clamp(2.4rem,5.6vw,4.5rem)] leading-[1.03] font-extrabold text-ink">
               Your next favorite conversation starts here.
             </h2>
             <p className="mt-6 max-w-[28rem] text-lg text-ink">
@@ -43,14 +44,14 @@ export function FinalCta() {
             >
               Meet MIMO
             </Button>
-          </div>
-          <div aria-hidden className="relative flex w-[min(580px,88vw)] translate-y-[3%] items-end justify-center justify-self-center md:justify-self-end">
+          </Reveal>
+          <Stagger gap={0.12} aria-hidden className="relative flex w-[min(580px,88vw)] translate-y-[3%] items-end justify-center justify-self-center md:justify-self-end">
             {crew.map((c) => (
-              <div key={c.id} className={`relative translate-y-[14%] ${c.cls}`}>
+              <StaggerItem key={c.id} kind="pop" className={`relative translate-y-[14%] ${c.cls}`}>
                 <Creature id={c.id} mood={e} track label="" className="h-auto w-full" />
-              </div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
         </div>
       </div>
     </section>

@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import { CREW, PROFILES, type CrewId } from "@/components/mascot/creatures";
 import { Blob } from "./Shapes";
+import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 
 /* ---------- Story panel: conversations ---------- */
 
@@ -27,23 +28,23 @@ function Conversations() {
             up with follow-ups and explains things at the level you want.
           </p>
         </div>
-        <figure className="relative flex flex-col gap-3 text-[1rem]">
+        <Stagger as="div" gap={0.45} className="relative flex flex-col gap-3 text-[1rem]">
           {chat.map((m, i) =>
             m.me ? (
-              <p key={i} className="ml-auto max-w-[82%] rounded-[22px] rounded-br-[6px] bg-ink px-4 py-3 text-white">
+              <StaggerItem key={i} kind="pop" as="p" className="ml-auto max-w-[82%] origin-bottom-right rounded-[22px] rounded-br-[6px] bg-ink px-4 py-3 text-white">
                 {m.t}
-              </p>
+              </StaggerItem>
             ) : (
-              <div key={i} className="flex items-end gap-2">
+              <StaggerItem key={i} kind="pop" className="flex origin-bottom-left items-end gap-2">
                 <Creature id="mimo" mood={i === 1 ? "happy" : "hi"} crop label="" className="size-11 shrink-0" />
                 <p className="max-w-[82%] rounded-[22px] rounded-bl-[6px] bg-white px-4 py-3 text-ink shadow-[0_8px_24px_-14px_rgb(32_22_51/0.3)]">
                   {m.t}
                 </p>
-              </div>
+              </StaggerItem>
             ),
           )}
-          <figcaption className="mt-1 text-right text-sm text-ink-3">Example conversation</figcaption>
-        </figure>
+          <p className="mt-1 text-right text-sm text-ink-3">Example conversation</p>
+        </Stagger>
       </div>
     </div>
   );
@@ -64,13 +65,13 @@ function Sticker({ id, mood = "hi", blob, tint }: { id: CrewId; mood?: Mood; blo
 
 function Item({ title, children, art, className = "" }: { title: string; children: ReactNode; art: ReactNode; className?: string }) {
   return (
-    <article className={`group flex flex-col gap-6 ${className}`}>
+    <StaggerItem as="article" className={`group flex flex-col gap-6 ${className}`}>
       {art}
       <div>
         <h3 className="text-[1.375rem] leading-tight font-bold">{title}</h3>
         <div className="mt-2.5 text-ink-2">{children}</div>
       </div>
-    </article>
+    </StaggerItem>
   );
 }
 
@@ -80,7 +81,7 @@ const personaMood: Record<CrewId, Mood> = { mimo: "happy", pebble: "thinking", f
 function Personalities() {
   const [p, setP] = useState<CrewId>("mimo");
   return (
-    <article className="group grid items-center gap-8 rounded-[40px] border-2 border-line p-6 sm:grid-cols-[0.9fr_1.1fr] sm:p-10 lg:col-span-2">
+    <article className="group grid h-full items-center gap-8 rounded-[40px] border-2 border-line p-6 sm:grid-cols-[0.9fr_1.1fr] sm:p-10">
       <div className="relative">
         <Sticker id={p} mood={personaMood[p]} blob={3} tint="text-lav" />
       </div>
@@ -128,7 +129,7 @@ export function Features() {
   return (
     <section id="features" aria-labelledby="features-title" className="px-[max(5vw,16px)] pt-16 pb-28 sm:pt-24 sm:pb-36">
       <div className="mx-auto max-w-[1280px] xl:px-8">
-        <div className="max-w-[46rem]">
+        <Reveal className="max-w-[46rem]">
           <h2 id="features-title" className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.04] font-extrabold">
             A sharp mind with a soft side.
           </h2>
@@ -136,15 +137,18 @@ export function Features() {
             MIMO pairs capable AI with a character you&apos;ll actually enjoy talking to. Here&apos;s what it brings to every
             chat.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="mt-14">
+        <Reveal className="mt-14" y={40}>
           <Conversations />
-        </div>
+        </Reveal>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-3">
-          <Personalities />
-          <article className="group flex flex-col justify-between gap-6 rounded-[40px] bg-ink p-8 text-white sm:p-10">
+        <Stagger className="mt-6 grid gap-6 lg:grid-cols-3" gap={0.12}>
+          <StaggerItem className="lg:col-span-2">
+            <Personalities />
+          </StaggerItem>
+          <StaggerItem className="flex">
+          <article className="group flex w-full flex-col justify-between gap-6 rounded-[40px] bg-ink p-8 text-white sm:p-10">
             <div className="relative mx-auto aspect-square w-full max-w-[13rem]">
               <Blob variant={2} className="absolute inset-0 h-full w-full text-white/10" />
               <div className="absolute inset-[14%] transition-transform duration-500 ease-[var(--ease-spring)] group-hover:translate-x-3 group-hover:-rotate-6">
@@ -156,9 +160,10 @@ export function Features() {
               <p className="mt-2.5 text-white/80">Answers start arriving in moments, so the conversation keeps its flow.</p>
             </div>
           </article>
-        </div>
+          </StaggerItem>
+        </Stagger>
 
-        <div className="mt-20 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="mt-20 grid gap-x-10 gap-y-16 sm:grid-cols-2 lg:grid-cols-3" gap={0.12}>
           <Item title="Creative assistance" art={<Sticker id="flick" mood="happy" blob={1} tint="text-lav" />}>
             <p>Stories, names, captions, plans and poems. Bring a spark of an idea and MIMO will help you turn it into something.</p>
           </Item>
@@ -174,7 +179,7 @@ export function Features() {
               How free works <ArrowRight className="size-4" strokeWidth={2.5} aria-hidden />
             </a>
           </Item>
-        </div>
+        </Stagger>
       </div>
     </section>
   );
