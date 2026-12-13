@@ -125,6 +125,10 @@ const sections: Section[] = [
             <A href="https://supabase.com/privacy">Supabase Privacy Policy</A>). We store this data in an EU data centre.
           </li>
           <li>
+            <strong>Sendinblue SAS (Brevo)</strong>, based in France, delivers our account emails (confirmation, password
+            reset and security notices). It receives your email address and the content of those emails.
+          </li>
+          <li>
             <strong>Google LLC</strong>, only if you choose &ldquo;Continue with Google&rdquo;, to confirm who you are.
           </li>
           <li>
