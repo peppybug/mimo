@@ -7,6 +7,7 @@ import { Creature, type Mood } from "@/components/mascot/Creature";
 import { CREW, PROFILES, type CrewId } from "@/components/mascot/creatures";
 import { Blob } from "./Shapes";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
+import { FoldedPhone, OpenPhone, Typing } from "./Foldable";
 
 /* ---------- Story panel: conversations ---------- */
 
@@ -17,35 +18,40 @@ const chat = [
   { me: false, t: "Deal. It starts with how heavy things bend space itself…" },
 ];
 
+/* Unfolded, the same chat carries on with room for the nerdier answer. */
+const openChat = [
+  ...chat.slice(0, 3),
+  {
+    me: false,
+    t: "Deal. Heavy things bend space itself. Picture a trampoline with a bowling ball in the middle: anything rolling past curves toward it. Squeeze enough mass into a small enough space and that curve gets so steep that nothing, not even light, can climb back up. That point of no return is called the event horizon.",
+  },
+  { me: true, t: "Okay wait. So what’s inside?" },
+];
+
 function Conversations() {
   return (
-    <div className="relative overflow-hidden rounded-[40px] bg-lav px-6 py-10 sm:px-12 sm:py-14 lg:px-16">
-      <div className="grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
+    <div className="relative overflow-hidden rounded-[40px] bg-lav px-6 py-10 sm:px-12 sm:py-14 lg:px-16 lg:py-16">
+      <div className="grid items-center gap-12 lg:grid-cols-[0.75fr_1.25fr] lg:gap-14">
         <div>
           <h3 className="text-[clamp(1.75rem,3vw,2.4rem)] leading-[1.1] font-bold">Smart AI conversations</h3>
           <p className="mt-4 max-w-[30rem] text-lg text-ink-2">
             Ask the big question, the small one, or the one you&apos;ve been too shy to ask. MIMO follows the thread, keeps
             up with follow-ups and explains things at the level you want.
           </p>
+          <p className="mt-6 hidden max-w-[26rem] text-ink-3 lg:block">
+            Start a chat on the go, then pick it up on a bigger screen. Your conversation is right where you left it.
+          </p>
         </div>
-        <Stagger as="div" gap={0.45} className="relative flex flex-col gap-3 text-[1rem]">
-          {chat.map((m, i) =>
-            m.me ? (
-              <StaggerItem key={i} kind="pop" as="p" className="ml-auto max-w-[82%] origin-bottom-right rounded-[22px] rounded-br-[6px] bg-ink px-4 py-3 text-white">
-                {m.t}
-              </StaggerItem>
-            ) : (
-              <StaggerItem key={i} kind="pop" className="flex origin-bottom-left items-end gap-2">
-                <Creature id="mimo" mood={i === 1 ? "happy" : "hi"} crop label="" className="size-11 shrink-0" />
-                <p className="max-w-[82%] rounded-[22px] rounded-bl-[6px] bg-white px-4 py-3 text-ink shadow-[0_8px_24px_-14px_rgb(32_22_51/0.3)]">
-                  {m.t}
-                </p>
-              </StaggerItem>
-            ),
-          )}
-          <p className="mt-1 text-right text-sm text-ink-3">Example conversation</p>
-        </Stagger>
+        {/* On phones the folded device is cropped so the cover screen stays readable. */}
+        <div className="ml-[-66%] w-[170%] sm:ml-0 sm:w-full">
+          <FoldedPhone chat={chat} />
+        </div>
       </div>
+
+      <div className="mx-auto mt-16 max-w-[1000px] sm:mt-24">
+        <OpenPhone chat={openChat} after={<Typing />} />
+      </div>
+      <p className="mt-8 text-center text-sm text-ink-3">Example conversation</p>
     </div>
   );
 }
