@@ -513,6 +513,7 @@
   // Edge Functions. The chat function checks the caller's session itself (auth.getUser), so the gateway's
   // legacy JWT check is off; it would reject sessions signed with the new asymmetric keys.
   "functions": {
-    "chat": { "verify_jwt": false }
+    // import_map: the shared imports for every function live in functions/deno.json.
+    "chat": { "verify_jwt": false, "import_map": "./functions/deno.json" }
   }
 }

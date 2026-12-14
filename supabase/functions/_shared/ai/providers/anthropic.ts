@@ -12,6 +12,14 @@ export function anthropicProvider(): Provider {
       client ??= new Anthropic({ apiKey: key, maxRetries: 1 });
       const opts = model.options as { effort?: "low" | "medium" | "high" | "xhigh" | "max"; fallbacks?: "default" };
       const fallbacks = opts.fallbacks === "default";
+      // Inside a tool loop Claude's own thinking blocks are replayed. Opus 5.5 checks they still sit in the same
+      // conversation; the loop's last step drops the tools list, which changes that prefix. "drop_block" makes the
+      // outcome certain: the stale blocks are dropped and the request goes ahead, instead of a possible 400.
+      const replaysThinking = req.turns.some((t) => t.parts.some((p) => p.type === "opaque" && p.provider === "anthropic"));
+      const betas: Anthropic.Beta.AnthropicBeta[] = [
+        ...(fallbacks ? ["server-side-fallback-2026-07-01" as const] : []),
+        ...(replaysThinking ? ["thinking-binding-controls-2026-08-01" as const] : []),
+      ];
       try {
         const stream = client.beta.messages.stream(
           {
@@ -24,10 +32,11 @@ export function anthropicProvider(): Provider {
             ...(req.tools?.length
               ? { tools: req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as Anthropic.Beta.BetaTool.InputSchema })) }
               : {}),
-            thinking: { type: "adaptive" },
+            thinking: replaysThinking ? { type: "adaptive", block_binding: { prefix_mismatch_behavior: "drop_block" } } : { type: "adaptive" },
             ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
             // On a safety decline, Anthropic re-runs the request on a suitable model inside the same call.
-            ...(fallbacks ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
+            ...(fallbacks ? { fallbacks: "default" as const } : {}),
+            ...(betas.length ? { betas } : {}),
           },
           { signal: req.signal },
         );
