@@ -13,14 +13,20 @@
  *         tool {id, name, label, status: "running" | "done" | "failed"}
  *         done {message_id, model, stop} · title {title} · error {code, message}
  *
+ * Spending: before any model is called the request reserves its worst-case cost against the global and the tester's
+ * daily caps (ai_begin); each further model call reserves its own (ai_extend); when the request ends, however it
+ * ends, the reservation is replaced by the actual cost (ai_settle). See _shared/mimo/budget.ts.
+ *
  * Security: the caller's access token is verified with Supabase Auth; every read and write is scoped to that user id.
  * Provider keys are function secrets and never leave the server; tools never see credentials.
  */
 import { createClient } from "@supabase/supabase-js";
+import type { ModelSpec } from "../_shared/ai/types.ts";
 import { systemPrompt } from "../_shared/ai/persona.ts";
-import { measureInput } from "../_shared/ai/router.ts";
+import { candidates, measureInput } from "../_shared/ai/router.ts";
+import { bytes, callBoundUsd, OTHER_MODEL_FACTOR } from "../_shared/mimo/budget.ts";
 import { runTurn } from "../_shared/mimo/engine.ts";
-import { admit, loadHistory, loadPerson, loadRoute } from "../_shared/mimo/context.ts";
+import { begin, checkAccess, extend, loadHistory, loadPerson, loadRoute, overRate, settle } from "../_shared/mimo/context.ts";
 import { makeTitle, recordUsage, saveAnswer } from "../_shared/mimo/store.ts";
 import { enabledTools, validTimeZone } from "../_shared/mimo/tools.ts";
 
@@ -84,9 +90,10 @@ Deno.serve(async (req) => {
     if (ids.length > settings.max_attachments_per_message) return fail(req, 400, "too_many_files", `You can attach up to ${settings.max_attachments_per_message} files.`);
   }
 
-  // ---- access, rate limit, spend cap
-  const refusal = await admit(admin, userId, profile, settings, "text");
+  // ---- access, and a quick rate check before any work (the binding checks happen in begin(), below)
+  const refusal = await checkAccess(admin, userId, profile);
   if (refusal) return fail(req, refusal.status, refusal.code, refusal.message);
+  if (await overRate(admin, userId, settings)) return fail(req, 429, "rate_limited", "That's a lot of messages at once. Wait a minute and try again.");
 
   let userMessageId: string;
   let userText: string;
@@ -140,17 +147,38 @@ Deno.serve(async (req) => {
     channel: "text",
   });
 
+  // Undo this request's message so the conversation isn't left stuck on it; the browser puts the text and files back.
+  const undo = async () => {
+    if (body.retry) return;
+    if (createdConversation) await admin.from("conversations").delete().eq("id", conversationId!).eq("user_id", userId);
+    else await admin.from("messages").delete().eq("id", userMessageId).eq("user_id", userId);
+  };
+
   // ---- size guard: refuse an oversized request before any model is paid for it
   const toolSpecs = tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
-  const size = await measureInput(chatRoute, { ...needs, tools: toolSpecs.length > 0 }, { system, turns, tools: toolSpecs, maxOutputTokens: settings.max_output_tokens });
+  const turnNeeds = { ...needs, tools: toolSpecs.length > 0 };
+  const size = await measureInput(chatRoute, turnNeeds, { system, turns, tools: toolSpecs, maxOutputTokens: settings.max_output_tokens });
   if (size.tokens > settings.max_input_tokens) {
-    // Undo this request's message so the conversation isn't left stuck on it; the browser puts the text and files back.
-    if (!body.retry) {
-      if (createdConversation) await admin.from("conversations").delete().eq("id", conversationId!).eq("user_id", userId);
-      else await admin.from("messages").delete().eq("id", userMessageId).eq("user_id", userId);
-    }
+    await undo();
     return fail(req, 413, "too_large", "That's more than MIMO can read in one go. Try fewer or smaller files, a shorter message, or a new chat.");
   }
+  if (!size.bounded) {
+    // Files the provider couldn't count: their cost can't be bounded, so they aren't sent.
+    await undo();
+    return fail(req, 503, "cant_measure", "MIMO couldn't check the size of these files just now. Please try again in a moment.");
+  }
+
+  // ---- reserve the worst case and check every spending limit, in one locked step
+  // Upper bound on one call's cost: input tokens are exact for the model they were counted on; another model gets a margin.
+  const bound = (model: ModelSpec, tokens: number, maxOut: number) =>
+    callBoundUsd(model, Math.ceil(model.id === size.model?.id ? tokens : tokens * OTHER_MODEL_FACTOR), maxOut);
+  const firstModel = candidates(chatRoute, turnNeeds)[0];
+  const admitted = await begin(admin, userId, "text", firstModel ? bound(firstModel, size.tokens, settings.max_output_tokens) : 0);
+  if ("status" in admitted) {
+    await undo();
+    return fail(req, admitted.status, admitted.code, admitted.message);
+  }
+  const requestId = admitted.requestId;
 
   // ---- stream
   const enc = new TextEncoder();
@@ -165,41 +193,64 @@ Deno.serve(async (req) => {
           open = false; // the browser went away; keep going so the answer is still saved
         }
       };
-      send("meta", { conversation_id: conversationId, user_message_id: userMessageId });
+      // Whatever happens below, the reservation is settled: to the actual cost, or (if even that fails) left at the
+      // worst case, which still counts against the caps.
+      let spent = 0;
+      let costKnown = false; // until the turn's usage is recorded, its cost is unknown: settle at the reservation
+      let outcome: "complete" | "stopped" | "error" = "error";
+      let errorCode: string | null = "server";
+      try {
+        send("meta", { conversation_id: conversationId, user_message_id: userMessageId });
 
-      const result = await runTurn(
-        {
-          route: chatRoute,
-          needs,
-          system,
-          turns,
-          tools,
-          ctx: { userId, conversationId: conversationId!, timezone: validTimeZone(body.timezone), signal: req.signal },
-          maxOutputTokens: settings.max_output_tokens,
-          maxSteps: settings.max_tool_steps,
-          signal: req.signal,
-        },
-        (ev) => {
-          if (ev.type === "model") send("model", { id: ev.model.id, label: ev.model.label });
-          else if (ev.type === "fallback") send("fallback", { from: ev.from });
-          else if (ev.type === "text") send("delta", { text: ev.text });
-          else if (ev.type === "tool_start") send("tool", { id: ev.id, name: ev.name, label: ev.label, status: "running" });
-          else if (ev.type === "tool_end") send("tool", { id: ev.id, name: ev.name, label: ev.label, status: ev.ok ? "done" : "failed" });
-        },
-      );
+        const result = await runTurn(
+          {
+            route: chatRoute,
+            needs,
+            system,
+            turns,
+            tools,
+            ctx: { userId, conversationId: conversationId!, timezone: validTimeZone(body.timezone), signal: req.signal },
+            maxOutputTokens: settings.max_output_tokens,
+            maxSteps: settings.max_tool_steps,
+            signal: req.signal,
+            inputTokens: size.tokens,
+            // The first call was reserved by begin(); every other call (a tool step, or a fallback model) reserves its own.
+            beforeCall: ({ step, attempt, model, inputTokens }) =>
+              step === 0 && attempt === 0 ? Promise.resolve(true) : extend(admin, requestId, bound(model, inputTokens, settings.max_output_tokens)),
+          },
+          (ev) => {
+            if (ev.type === "model") send("model", { id: ev.model.id, label: ev.model.label });
+            else if (ev.type === "fallback") send("fallback", { from: ev.from });
+            else if (ev.type === "text") send("delta", { text: ev.text });
+            else if (ev.type === "tool_start") send("tool", { id: ev.id, name: ev.name, label: ev.label, status: "running" });
+            else if (ev.type === "tool_end") send("tool", { id: ev.id, name: ev.name, label: ev.label, status: ev.ok ? "done" : "failed" });
+          },
+        );
 
-      // ---- save (complete, stopped part-way, or failed) and account for it
-      const assistantId = await saveAnswer(admin, { userId, conversationId: conversationId!, channel: "text", result });
-      await recordUsage(admin, { userId, conversationId: conversationId!, channel: "text", result, route: chatRoute, inputTokens: size.tokens });
+        // ---- save (complete, stopped part-way, or failed) and account for it
+        spent += await recordUsage(admin, { userId, conversationId: conversationId!, channel: "text", result, route: chatRoute, inputTokens: size.tokens });
+        costKnown = true;
+        const assistantId = await saveAnswer(admin, { userId, conversationId: conversationId!, channel: "text", result });
+        outcome = result.error ? "error" : result.stop === "stopped" ? "stopped" : "complete";
+        errorCode = result.error;
 
-      const last = [...result.steps].reverse().find((s) => s.model);
-      if (result.error) send("error", { code: result.error, message: errorMessage(result.error) });
-      else send("done", { message_id: assistantId, model: last ? (last.servedBy ?? last.model!.id) : null, stop: result.stop });
+        const last = [...result.steps].reverse().find((s) => s.model);
+        if (result.error) send("error", { code: result.error, message: errorMessage(result.error) });
+        else send("done", { message_id: assistantId, model: last ? (last.servedBy ?? last.model!.id) : null, stop: result.stop });
 
-      // ---- name a new conversation
-      if (!conversation!.title && !result.error) {
-        const title = await makeTitle(admin, titleRoute, userId, conversationId!, userText, result.text);
-        send("title", { title });
+        // ---- name a new conversation
+        if (!conversation!.title && !result.error) {
+          // Titles are reserved too; if the budget is gone, the conversation is named from its first words instead.
+          const titleBytes = bytes(userText.slice(0, 2000)) + bytes(result.text.slice(0, 1000)) + 2000;
+          const named = await makeTitle(admin, titleRoute, userId, conversationId!, userText, result.text, (model) => extend(admin, requestId, callBoundUsd(model, titleBytes, 60)));
+          spent += named.cost;
+          send("title", { title: named.title });
+        }
+      } catch (e) {
+        console.error("[chat] request failed:", e instanceof Error ? e.message : e);
+        send("error", { code: "server", message: errorMessage("server") });
+      } finally {
+        await settle(admin, requestId, outcome, errorCode, costKnown ? spent : null);
       }
       open = false;
       try {
@@ -227,6 +278,8 @@ function errorMessage(code: string): string {
     case "overloaded":
     case "network":
       return "MIMO's AI providers are busy right now. Please try again in a moment.";
+    case "budget":
+      return "MIMO stopped here because a spending limit was reached. Please try again later.";
     case "bad_request":
       return "The AI model couldn't process this message.";
     default:

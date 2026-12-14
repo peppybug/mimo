@@ -80,7 +80,7 @@ export interface Provider {
   countTokens?(model: ModelSpec, req: GenerateRequest): Promise<number>;
 }
 
-export type ProviderErrorCode = "auth" | "rate_limited" | "overloaded" | "bad_request" | "too_large" | "network" | "unknown";
+export type ProviderErrorCode = "auth" | "rate_limited" | "overloaded" | "bad_request" | "too_large" | "network" | "budget" | "unknown";
 
 /** A provider failure, classified so the router can decide whether another model might succeed. */
 export class ProviderError extends Error {
@@ -95,7 +95,7 @@ export class ProviderError extends Error {
   }
   /** Worth trying the next model in the route? */
   get tryNext() {
-    return this.code !== "bad_request" && this.code !== "too_large";
+    return this.code !== "bad_request" && this.code !== "too_large" && this.code !== "budget";
   }
 }
 
@@ -113,20 +113,22 @@ export function costUsd(m: ModelSpec, u: Usage): number {
 }
 
 /**
- * A rough, generous count of a request's input tokens, for when the provider can't count them: ~3 characters per
- * token for text (English is nearer 4), 1,600 per image (providers downscale large images to about that), and
- * 1 token per 8 bytes of PDF.
+ * A count of a request's input tokens for when the provider can't count them. For text it is an upper bound: one
+ * token per UTF-8 byte (no tokenizer produces more tokens than bytes). Files are only estimated (5,000 tokens per image,
+ * 1 per 2 bytes of PDF), so a request with files is never reserved from this estimate alone; see measureInput.
  */
 export function estimateTokens(req: Pick<GenerateRequest, "system" | "turns" | "tools">): number {
-  let chars = req.system.length + JSON.stringify(req.tools ?? []).length;
+  const enc = new TextEncoder();
+  let text = req.system + JSON.stringify(req.tools ?? []);
   let tokens = 0;
   for (const t of req.turns)
     for (const p of t.parts) {
-      if (p.type === "text") chars += p.text.length;
-      else if (p.type === "image") tokens += 1600;
-      else if (p.type === "document") tokens += Math.ceil((p.data.length * 0.75) / 8);
-      else if (p.type === "tool_call") chars += JSON.stringify(p.input).length + p.name.length;
-      else if (p.type === "tool_result") chars += p.content.length;
+      if (p.type === "text") text += p.text;
+      else if (p.type === "image") tokens += 5000;
+      else if (p.type === "document") tokens += Math.ceil((p.data.length * 0.75) / 2);
+      else if (p.type === "tool_call") text += JSON.stringify(p.input) + p.name;
+      else if (p.type === "tool_result") text += p.content;
+      else if (p.type === "opaque") text += JSON.stringify(p);
     }
-  return tokens + Math.ceil(chars / 3);
+  return tokens + enc.encode(text).length;
 }

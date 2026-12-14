@@ -1,4 +1,4 @@
-import { ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent } from "../types.ts";
+import { estimateTokens, ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent } from "../types.ts";
 
 /**
  * LOCAL TESTS ONLY. A deterministic stand-in model, registered only when MIMO_ENABLE_MOCK_PROVIDER=true, so the
@@ -16,6 +16,8 @@ export function mockProvider(): Provider {
   return {
     id: "mock",
     available: () => Deno.env.get("MIMO_ENABLE_MOCK_PROVIDER") === "true",
+    // Stands in for a provider that counts tokens, so reservations work the same way locally.
+    countTokens: (_model: ModelSpec, req: GenerateRequest) => Promise.resolve(estimateTokens(req)),
     async *stream(model: ModelSpec, req: GenerateRequest): AsyncIterable<ProviderEvent> {
       const last = req.turns[req.turns.length - 1];
       // Inside a tool loop the last turn holds tool results: answer from them.

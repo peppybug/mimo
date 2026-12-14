@@ -18,6 +18,10 @@ export type Settings = {
   enabled_tools: string[];
   max_tool_steps: number;
   max_input_tokens: number;
+  max_concurrent_requests: number;
+  max_concurrent_per_user: number;
+  user_daily_cap_usd: number;
+  reservation_ttl_seconds: number;
 };
 
 export type Profile = { display_name: string | null; avatar: string | null; plan: string; ai_access: boolean };
@@ -33,28 +37,74 @@ export async function loadPerson(admin: SupabaseClient, userId: string) {
 }
 
 /**
- * May this person start a turn now? Checks access (tester or a plan allowance), the per-user request rate and the
- * global daily spend cap. On success, logs the request (atomically with the rate check, so concurrent requests count too).
+ * May this person use MIMO at all? Testers (profiles.ai_access), or a plan with an allowance they haven't used up.
+ * Cheap, and checked before any work is done. Spending limits are checked later, in begin(), once the request's
+ * worst-case cost is known.
  */
-export async function admit(admin: SupabaseClient, userId: string, profile: Profile, settings: Settings, channel: Channel): Promise<Refusal | null> {
-  if (!profile.ai_access) {
-    const { data: limit } = await admin.from("plan_limits").select("monthly_cost_usd").eq("plan", profile.plan).maybeSingle();
-    if (!limit || limit.monthly_cost_usd == null) return { status: 403, code: "no_access", message: "MIMO chat is in private testing for now." };
-    const now = new Date();
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const { data: spent } = await admin.rpc("ai_user_spend", { uid: userId, since: monthStart });
-    if (Number(spent) >= Number(limit.monthly_cost_usd)) return { status: 429, code: "allowance_used", message: "You've used this month's allowance." };
-  }
-  const { data: spentToday, error: spendErr } = await admin.rpc("ai_spend_today");
-  // Fail closed: if today's spend can't be read, don't call a paid model.
-  if (spendErr || Number(spentToday) >= Number(settings.daily_spend_cap_usd))
-    return { status: 503, code: "paused", message: "MIMO is taking a short break. Please try again later." };
-  // Checks the per-minute limit and logs this request in one locked step, so simultaneous requests can't all slip through.
-  const { data: admitted, error: rateErr } = await admin.rpc("ai_admit_request", { uid: userId, channel, per_minute: settings.requests_per_minute });
-  if (rateErr || admitted !== true)
-    return { status: 429, code: "rate_limited", message: "That's a lot of messages at once. Wait a minute and try again." };
+export async function checkAccess(admin: SupabaseClient, userId: string, profile: Profile): Promise<Refusal | null> {
+  if (profile.ai_access) return null;
+  const { data: limit } = await admin.from("plan_limits").select("monthly_cost_usd").eq("plan", profile.plan).maybeSingle();
+  if (!limit || limit.monthly_cost_usd == null) return { status: 403, code: "no_access", message: "MIMO chat is in private testing for now." };
+  const now = new Date();
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+  const { data: spent } = await admin.rpc("ai_user_spend", { uid: userId, since: monthStart });
+  if (Number(spent) >= Number(limit.monthly_cost_usd)) return { status: 429, code: "allowance_used", message: "You've used this month's allowance." };
   return null;
 }
+
+/** A quick, read-only look at the per-minute limit, so a flood of requests is turned away before any work. begin() is the real check. */
+export async function overRate(admin: SupabaseClient, userId: string, settings: Settings): Promise<boolean> {
+  const { count, error } = await admin
+    .from("ai_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .eq("outcome", "admitted")
+    .gte("created_at", new Date(Date.now() - 60_000).toISOString());
+  return !!error || (count ?? 0) >= settings.requests_per_minute;
+}
+
+const REFUSALS: Record<string, Refusal> = {
+  rate_limited: { status: 429, code: "rate_limited", message: "That's a lot of messages at once. Wait a minute and try again." },
+  busy: { status: 429, code: "busy", message: "MIMO is busy with other answers right now. Please try again in a moment." },
+  paused: { status: 503, code: "paused", message: "MIMO is taking a short break. Please try again later." },
+  user_cap: { status: 429, code: "user_cap", message: "You've reached today's MIMO testing limit. It resets at midnight UTC." },
+};
+
+/**
+ * Admits a paid request, reserving its worst-case cost against the global and the tester's daily caps, and checking
+ * the per-minute and simultaneous-request limits, all in one locked database step (public.ai_begin).
+ * Fails closed: if the check itself fails, the request is refused.
+ */
+export async function begin(admin: SupabaseClient, userId: string, channel: Channel, reserveUsd: number): Promise<{ requestId: number } | Refusal> {
+  const { data, error } = await admin.rpc("ai_begin", { uid: userId, channel, reserve_usd: roundUp(reserveUsd) });
+  const row = Array.isArray(data) ? data[0] : data;
+  if (error || !row) {
+    console.error("[context] ai_begin failed:", error?.message ?? "no result");
+    return REFUSALS.paused;
+  }
+  if (row.outcome === "admitted" && row.request_id != null) return { requestId: Number(row.request_id) };
+  return REFUSALS[row.outcome] ?? REFUSALS.paused;
+}
+
+/** Reserves more for the next model call of an admitted request (a tool step). False: a cap would be exceeded. */
+export async function extend(admin: SupabaseClient, requestId: number, moreUsd: number): Promise<boolean> {
+  const { data, error } = await admin.rpc("ai_extend", { request_id: requestId, more_usd: roundUp(moreUsd) });
+  if (error) console.error("[context] ai_extend failed:", error.message);
+  return !error && data === true;
+}
+
+/**
+ * Replaces the reservation with the actual cost. Must run however the request ended; see the chat function.
+ * actualUsd null: the cost isn't known, so the request stays charged at its full reservation.
+ */
+export async function settle(admin: SupabaseClient, requestId: number, result: "complete" | "stopped" | "error", errorCode: string | null, actualUsd: number | null) {
+  const { error } = await admin.rpc("ai_settle", { request_id: requestId, result, error_code: errorCode, actual_usd: actualUsd == null ? null : Math.max(0, actualUsd) });
+  // If this fails the reservation stays charged in full (and counts as never settled): safe, but worth a log line.
+  if (error) console.error("[context] ai_settle failed:", error.message);
+}
+
+/** Round a dollar amount up to the ledger's 6 decimals, so a reservation is never rounded below the bound. */
+const roundUp = (usd: number) => Math.ceil(Math.max(0, usd) * 1e6) / 1e6;
 
 export async function loadRoute(admin: SupabaseClient, task: string): Promise<ModelSpec[]> {
   const { data } = await admin.from("ai_routes").select("position, ai_models(*)").eq("task", task).order("position");

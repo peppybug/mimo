@@ -187,7 +187,7 @@ const sections: Section[] = [
       <ul>
         <li>Emails and support conversations: until your request is resolved, then up to 12 months, unless we need them longer to deal with a legal claim.</li>
         <li>Your account and profile: for as long as you keep your account. When you delete it, they&apos;re removed immediately.</li>
-        <li>Your conversations, attached files and usage records: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately; deleting your account removes all of them. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
+        <li>Your conversations, attached files and usage records: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately; deleting your account removes all of them. What stays is an anonymous line per AI request (when it happened, what it cost and whether it worked), with no link to you and no content, so that spending limits stay accurate. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
         <li>After deletion: our providers&apos; security logs and encrypted backups can still contain your data for a limited time (normally up to 90 days) until they&apos;re overwritten. Emails you sent us follow the support rule above.</li>
         <li>Hosting logs: kept by GitHub for the period set out in its own privacy statement.</li>
         <li>Your cookie choice: on your device for 12 months, or until you clear your browser storage.</li>

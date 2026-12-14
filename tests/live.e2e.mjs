@@ -362,7 +362,7 @@ try {
   });
 
   await step("12. rate limit: over the per-minute limit the function refuses before calling a model", async () => {
-    const [{ n }] = await sql(`select count(*)::int n from public.ai_requests where user_id = '${A.id}' and created_at > now() - interval '1 minute'`);
+    const [{ n }] = await sql(`select count(*)::int n from public.ai_requests where user_id = '${A.id}' and outcome = 'admitted' and created_at > now() - interval '1 minute'`);
     await sql(`update public.ai_settings set requests_per_minute = ${Math.max(n, 1)}`);
     if (n === 0) await chat(A.token, { conversation_id: c2, text: "Say OK." }); // fills the one allowed slot
     const before = await sql(`select count(*)::int n from public.messages where user_id = '${A.id}'`);
@@ -388,6 +388,19 @@ try {
     assert.equal(r.json.error.code, "too_large");
     const after = await sql(`select (select count(*)::int from public.messages where user_id = '${A.id}') m, (select count(*)::int from public.usage_events where user_id = '${A.id}') u`);
     assert.deepEqual(after, before, "no message saved and no cost recorded");
+  });
+
+  await step("15. every request of this run was settled, and none cost more than it reserved", async () => {
+    const rows = await sql(`select id, reserved_usd::float8 reserved, actual_usd::float8 actual, result, error_code, settled_at is not null settled
+      from public.ai_requests where user_id = '${A.id}' and outcome = 'admitted' and created_at >= '${startedAt}' order by id`);
+    assert.ok(rows.length > 0, "requests were logged");
+    for (const r of rows) {
+      assert.ok(r.settled, `request ${r.id} settled`);
+      assert.ok(r.actual <= r.reserved + 1e-6, `request ${r.id}: actual $${r.actual} within its reservation $${r.reserved}`);
+    }
+    const total = rows.reduce((s, r) => s + r.actual, 0);
+    const worst = Math.max(...rows.map((r) => r.actual / Math.max(r.reserved, 1e-9)));
+    console.log(`     ${rows.length} requests, $${total.toFixed(4)} actual; highest actual/reserved ratio ${(worst * 100).toFixed(1)}%`);
   });
 } finally {
   await restoreLimits();

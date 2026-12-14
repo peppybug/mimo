@@ -8,6 +8,7 @@
  * answer in words).
  */
 import { NoModelError, routeStream, type Needs } from "../ai/router.ts";
+import { bytes } from "./budget.ts";
 import { ProviderError, type ModelSpec, type OpaquePart, type StopReason, type ToolCallPart, type ToolResultPart, type Turn, type Usage } from "../ai/types.ts";
 import type { Tool, ToolContext } from "./tools.ts";
 
@@ -15,7 +16,7 @@ export type Channel = "text" | "voice";
 
 export type EngineEvent =
   | { type: "model"; model: ModelSpec }
-  | { type: "fallback"; from: string; reason: string }
+  | { type: "fallback"; from: string; reason: string; model: ModelSpec; usage?: Usage }
   | { type: "text"; text: string }
   | { type: "tool_start"; id: string; name: string; label: string }
   | { type: "tool_end"; id: string; name: string; ok: boolean; label: string };
@@ -50,6 +51,13 @@ export type TurnInput = {
   maxOutputTokens: number;
   maxSteps: number;
   signal?: AbortSignal;
+  /** Upper bound on the first call's input tokens (measured by the caller before the turn was admitted). */
+  inputTokens?: number;
+  /**
+   * Called before every model call, with an upper bound on its input tokens. Returning false ends the turn with a
+   * "budget" error before the model is called. Used to reserve each call's worst-case cost.
+   */
+  beforeCall?: (c: { step: number; attempt: number; model: ModelSpec; inputTokens: number }) => Promise<boolean>;
 };
 
 const TOOL_TIMEOUT_MS = 20_000;
@@ -63,6 +71,9 @@ export async function runTurn(input: TurnInput, emit: (e: EngineEvent) => void):
   const needs: Needs = { ...input.needs, tools: specs.length > 0 };
   let text = "";
   let error: string | null = null;
+  // Upper bound on the next call's input tokens. Later steps: everything the previous call read and wrote (its
+  // thinking and tool calls are replayed) plus the new tool results, one token per byte.
+  let inputBound = input.inputTokens ?? 0;
 
   try {
     for (let i = 0; i < Math.max(1, input.maxSteps); i++) {
@@ -70,17 +81,23 @@ export async function runTurn(input: TurnInput, emit: (e: EngineEvent) => void):
       const step: Step = { model: null, usage: null, stop: "end", text: "", calls: [], results: [] };
       let state: OpaquePart | undefined;
       steps.push(step);
-      for await (const ev of routeStream(input.route, needs, {
-        system: input.system,
-        turns,
-        maxOutputTokens: input.maxOutputTokens,
-        tools: specs.length && !lastChance ? specs : undefined,
-        signal: input.signal,
-      })) {
+      const stepBound = inputBound;
+      const before = input.beforeCall && ((model: ModelSpec, attempt: number) => input.beforeCall!({ step: i, attempt, model, inputTokens: stepBound }));
+      for await (const ev of routeStream(
+        input.route,
+        needs,
+        { system: input.system, turns, maxOutputTokens: input.maxOutputTokens, tools: specs.length && !lastChance ? specs : undefined, signal: input.signal },
+        before || undefined,
+      )) {
         if (ev.type === "model") {
           step.model = ev.model;
           emit(ev);
-        } else if (ev.type === "fallback") emit(ev);
+        } else if (ev.type === "fallback") {
+          // Keep what the failed attempt was billed for as a step of its own, so it is recorded.
+          if (ev.usage) steps.splice(steps.length - 1, 0, { model: ev.model, usage: ev.usage, stop: "end", text: "", calls: [], results: [] });
+          step.model = null;
+          emit(ev);
+        }
         else if (ev.type === "text") {
           // Keep separate steps' words apart: "Let me check." + "It's 3 pm." should not run together.
           if (!step.text && text && !/\s$/.test(text)) {
@@ -115,6 +132,11 @@ export async function runTurn(input: TurnInput, emit: (e: EngineEvent) => void):
         emit({ type: "tool_end", id: call.id, name: call.name, ok: !out.isError, label });
       }
       turns.push({ role: "user", parts: step.results.map(({ type, callId, name, content, isError }) => ({ type, callId, name, content, isError })) });
+      const u = step.usage;
+      inputBound = u
+        ? u.inputTokens + u.cacheReadTokens + u.cacheWriteTokens + u.outputTokens
+        : stepBound + input.maxOutputTokens; // no usage reported: assume the whole output allowance was used
+      inputBound += bytes(JSON.stringify(turns.slice(-2))) + 200;
     }
   } catch (e) {
     // A call that failed or was stopped part-way is still billed for what the provider reported.

@@ -3,7 +3,7 @@
  * Shared by every channel so text and voice are recorded the same way.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { complete } from "../ai/router.ts";
+import { type BeforeAttempt, complete } from "../ai/router.ts";
 import { TITLE_PROMPT } from "../ai/persona.ts";
 import { costUsd, emptyUsage, type ModelSpec } from "../ai/types.ts";
 import type { Channel, TurnResult } from "./engine.ts";
@@ -49,7 +49,7 @@ const usageRow = (r: { user_id: string; conversation_id: string; kind: string; p
   input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, cache_write_tokens: 0, units: 0, cost_usd: 0, estimated: false, ...r,
 });
 
-/** One usage row per model call, and one per tool that actually ran. Costs come from the registry's prices. */
+/** One usage row per model call, and one per tool that actually ran. Costs come from the registry's prices. Returns the total cost. */
 export async function recordUsage(
   admin: SupabaseClient,
   a: { userId: string; conversationId: string; channel: Channel; result: TurnResult; route: ModelSpec[]; inputTokens: number },
@@ -60,6 +60,8 @@ export async function recordUsage(
       // Only when the provider reported nothing (a call cut off before it said how much it used): estimate from the
       // measured request size, never from raw file bytes.
       const estimated = !s.usage;
+      // Estimated input is priced as fresh input; the text seen is an approximation of what was written (thinking isn't
+      // seen at all), so this can under-count. The request's reservation, not this row, is what limits spending.
       const u = s.usage ?? { ...emptyUsage(), inputTokens: a.inputTokens, outputTokens: Math.ceil(s.text.length / 4) };
       // Price the model that actually answered, if it's a different one we know.
       const priced = (s.servedBy && a.route.find((m) => m.api_model === s.servedBy || m.id === s.servedBy)) || s.model;
@@ -85,19 +87,25 @@ export async function recordUsage(
     const { error } = await admin.from("usage_events").insert(rows);
     if (error) console.error("[store] usage insert failed:", error.message);
   }
+  return rows.reduce((sum, r) => sum + r.cost_usd, 0);
 }
 
-export async function makeTitle(admin: SupabaseClient, route: ModelSpec[], userId: string, conversationId: string, userText: string, reply: string): Promise<string> {
+/** Names a conversation. Returns the title and what naming it cost. */
+export async function makeTitle(
+  admin: SupabaseClient, route: ModelSpec[], userId: string, conversationId: string, userText: string, reply: string, beforeAttempt?: BeforeAttempt,
+): Promise<{ title: string; cost: number }> {
   const fallback = userText.replace(/\s+/g, " ").trim().slice(0, 60) || "New conversation";
   let title = fallback;
+  let cost = 0;
   try {
     const r = await complete(route, {
       system: TITLE_PROMPT,
       maxOutputTokens: 60,
       turns: [{ role: "user", parts: [{ type: "text", text: `User: ${userText.slice(0, 2000)}\n\nAssistant: ${reply.slice(0, 1000)}` }] }],
-    });
+    }, beforeAttempt);
     const t = r.text.replace(/["“”*#]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
     if (t) title = t;
+    cost = costUsd(r.model, r.usage);
     await admin.from("usage_events").insert({
       user_id: userId,
       conversation_id: conversationId,
@@ -108,11 +116,11 @@ export async function makeTitle(admin: SupabaseClient, route: ModelSpec[], userI
       output_tokens: r.usage.outputTokens,
       cache_read_tokens: r.usage.cacheReadTokens,
       cache_write_tokens: r.usage.cacheWriteTokens,
-      cost_usd: costUsd(r.model, r.usage),
+      cost_usd: cost,
     });
   } catch (e) {
     console.error("[store] title failed:", e instanceof Error ? e.message : e);
   }
   await admin.from("conversations").update({ title }).eq("id", conversationId).is("title", null);
-  return title;
+  return { title, cost };
 }

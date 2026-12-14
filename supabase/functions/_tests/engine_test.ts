@@ -124,12 +124,54 @@ Deno.test("history: consecutive turns from the same side are merged, tool result
   assertEquals(merged[2].parts.map((p) => p.type), ["tool_result", "text"]);
 });
 
-Deno.test("size estimate: text by characters, files by a fixed or byte-based allowance, never raw base64 length", () => {
+Deno.test("size estimate: text by UTF-8 bytes (an upper bound), files by a fixed or byte-based allowance, never raw base64 length", () => {
   const pdf = "A".repeat(4_000_000); // 3 MB of PDF as base64
   const n = estimateTokens({
     system: "s".repeat(300),
-    turns: [{ role: "user", parts: [{ type: "text", text: "t".repeat(3000) }, { type: "image", mimeType: "image/png", data: "B".repeat(8_000_000) }, { type: "document", mimeType: "application/pdf", name: "a.pdf", data: pdf }] }],
+    turns: [{ role: "user", parts: [{ type: "text", text: "t".repeat(2994) + "€€" }, { type: "image", mimeType: "image/png", data: "B".repeat(8_000_000) }, { type: "document", mimeType: "application/pdf", name: "a.pdf", data: pdf }] }],
   });
-  // 3300 chars / 3 + 1600 per image + 3 000 000 bytes / 8
-  assertEquals(n, 1100 + 1 + 1600 + 375_000);
+  // 300 + 2994 + 2×3 bytes ("€" is 3 bytes in UTF-8) + "[]" for no tools, 5000 per image, 3 000 000 PDF bytes / 2
+  assertEquals(n, 300 + 2994 + 6 + 2 + 5000 + 1_500_000);
+});
+
+Deno.test("worst-case call cost: highest input rate on every token, full output allowance", async () => {
+  const { callBoundUsd, CALL_OVERHEAD_TOKENS } = await import("../_shared/mimo/budget.ts");
+  const m = { input_usd_per_mtok: 4, cache_write_usd_per_mtok: 5, cache_read_usd_per_mtok: 0.2, output_usd_per_mtok: 20, max_output_tokens: 64000 } as unknown as ModelSpec;
+  // 10 000 input tokens at the cache-write rate ($5/M) + 8 000 output at $20/M
+  assertEquals(callBoundUsd(m, 10_000, 8000), ((10_000 + CALL_OVERHEAD_TOKENS) * 5 + 8000 * 20) / 1e6);
+  // The output allowance is capped by what the model can produce.
+  assertEquals(callBoundUsd({ ...m, max_output_tokens: 1000 }, 0, 8000), (CALL_OVERHEAD_TOKENS * 5 + 1000 * 20) / 1e6);
+});
+
+Deno.test("engine: reserves before every model call, and stops before a call the budget can't cover", async () => {
+  const route = [mock];
+  const calls: { step: number; attempt: number; inputTokens: number }[] = [];
+  const r = await runTurn(
+    {
+      route, needs: {}, system: "s", turns: [{ role: "user", parts: [{ type: "text", text: "#tool:get_current_time" }] }],
+      tools: enabledTools(["get_current_time"]), ctx, maxOutputTokens: 100, maxSteps: 4, inputTokens: 500,
+      beforeCall: (c) => { calls.push(c); return Promise.resolve(c.step === 0); },
+    },
+    () => {},
+  );
+  assertEquals(calls.map((c) => [c.step, c.attempt]), [[0, 0], [1, 0]]);
+  assertEquals(calls[0].inputTokens, 500);
+  // Next call's bound: what the first call read and wrote, plus the tool exchange.
+  assert(calls[1].inputTokens > 60 + 10);
+  assertEquals(r.error, "budget");
+  assertEquals(r.steps.length, 2);
+  assertEquals(r.steps[1].usage, null); // the refused call never ran
+});
+
+Deno.test("engine: a fallback model reserves its own call too", async () => {
+  const calls: [number, number, string][] = [];
+  const r = await runTurn(
+    {
+      route: [mock, { ...mock, id: "mock-2" }], needs: {}, system: "s", turns: ask("#fail"), tools: [], ctx, maxOutputTokens: 100, maxSteps: 1, inputTokens: 10,
+      beforeCall: (c) => { calls.push([c.step, c.attempt, c.model.id]); return Promise.resolve(true); },
+    },
+    () => {},
+  );
+  assertEquals(calls, [[0, 0, "mock-echo"], [0, 1, "mock-2"]]);
+  assertEquals(r.error, "overloaded");
 });
