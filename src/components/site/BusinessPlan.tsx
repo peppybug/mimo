@@ -1,21 +1,10 @@
-import { ArrowRight, BookOpenCheck, Bot, CircleCheck, FileSpreadsheet, LayoutDashboard, Mail, Plug, ShieldCheck, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ArrowRight, CircleCheck, Mail } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
 import { buttonClass } from "@/components/ui/Button";
 import { LaunchButton } from "@/components/site/LaunchButton";
-import { BUSINESS, businessCta, priceLabel, type BusinessFeatureId, type OrgPlanInfo } from "@/lib/plans";
+import { BUSINESS, businessCta, priceLabel, type OrgPlanInfo } from "@/lib/plans";
 import { mailto } from "@/lib/site";
-
-const ICONS: Record<BusinessFeatureId, LucideIcon> = {
-  workspace: Users,
-  billing: Wallet,
-  agents: Bot,
-  documents: FileSpreadsheet,
-  knowledge: BookOpenCheck,
-  integrations: Plug,
-  admin: LayoutDashboard,
-  privacy: ShieldCheck,
-};
 
 /** How a business agent works: MIMO does the preparation, the person decides what actually happens. */
 const FLOW = [
@@ -74,8 +63,9 @@ export function BusinessPlan({ plan = BUSINESS }: { plan?: OrgPlanInfo }) {
                 {cta.label}
               </LaunchButton>
             )}
-            <Creature id={plan.who} mood="happy" label="" className="pointer-events-none absolute -top-24 right-0 hidden h-20 w-auto animate-bob lg:block" />
           </Reveal>
+          {/* Sits fully inside the header, above the price, so the card's rounded edge never cuts it off. */}
+          <Creature id={plan.who} mood="happy" label="" className="pointer-events-none absolute top-10 right-12 hidden h-20 w-auto animate-bob lg:block" />
         </div>
 
         {/* What's included */}
@@ -84,18 +74,12 @@ export function BusinessPlan({ plan = BUSINESS }: { plan?: OrgPlanInfo }) {
             <h3 className="font-display text-[1.25rem] font-bold">What MIMO Business brings to a team</h3>
           </Reveal>
           <Stagger as="ul" className="mt-8 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:grid-cols-4" gap={0.05}>
-            {plan.features.map((f) => {
-              const Icon = ICONS[f.id];
-              return (
-                <StaggerItem as="li" key={f.id} className="border-t-2 border-line pt-5">
-                  <span className="grid size-10 place-items-center rounded-[14px] bg-lav">
-                    <Icon className="size-5 text-purple-deep" aria-hidden />
-                  </span>
-                  <p className="mt-4 font-display font-bold">{f.title}</p>
-                  <p className="mt-1 text-[0.9375rem] text-ink-2">{f.text}</p>
-                </StaggerItem>
-              );
-            })}
+            {plan.features.map((f) => (
+              <StaggerItem as="li" key={f.id} className="border-t-2 border-line pt-5">
+                <p className="font-display font-bold">{f.title}</p>
+                <p className="mt-1 text-[0.9375rem] text-ink-2">{f.text}</p>
+              </StaggerItem>
+            ))}
           </Stagger>
         </div>
 

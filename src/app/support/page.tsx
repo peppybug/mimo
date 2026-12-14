@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { authConfigured } from "@/lib/supabase";
-import { Bug, Lightbulb, ShieldCheck } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import type { CreatureId } from "@/components/mascot/creatures";
 import { Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
@@ -112,7 +111,6 @@ const faq: QA[] = [
 
 const ways = [
   {
-    icon: Bug,
     title: "Found a bug?",
     text: "Tell us what happened. Screenshots help.",
     href: mailto("Bug report", "What happened?\n\nWhat did you expect?\n\nDevice and browser:"),
@@ -120,7 +118,6 @@ const ways = [
     who: "peanut" as CreatureId,
   },
   {
-    icon: Lightbulb,
     title: "Got an idea?",
     text: "Features, characters, anything that would make MIMO better.",
     href: mailto("Feature idea"),
@@ -128,7 +125,6 @@ const ways = [
     who: "lemon" as CreatureId,
   },
   {
-    icon: ShieldCheck,
     title: "Privacy request?",
     text: "Access, correction or deletion of your data.",
     href: mailto("Privacy request"),
@@ -154,10 +150,7 @@ export default function Support() {
                 href={w.href}
                 className="group flex h-full flex-col rounded-[28px] border-2 border-line p-6 transition-[border-color,translate,background-color] duration-300 hover:-translate-y-1 hover:border-lav-3 hover:bg-lav"
               >
-                <span className="grid size-12 place-items-center rounded-2xl bg-lime transition-transform duration-300 ease-[var(--ease-spring)] group-hover:-rotate-6">
-                  <w.icon className="size-5" strokeWidth={2.25} aria-hidden />
-                </span>
-                <span className="mt-5 font-display text-[1.05rem] font-bold">{w.title}</span>
+                <span className="font-display text-[1.05rem] font-bold">{w.title}</span>
                 <span className="mt-1 flex-1 text-ink-2">{w.text}</span>
                 <span className="mt-4 font-display text-[0.8125rem] font-semibold text-purple-deep underline decoration-2 underline-offset-4">
                   {w.cta}

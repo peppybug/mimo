@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { AudioLines, Bot, FlaskConical, MousePointerClick, Rocket, Wrench } from "lucide-react";
 import { Creature } from "@/components/mascot/Creature";
 import type { CreatureId } from "@/components/mascot/creatures";
 import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/motion/Reveal";
@@ -15,37 +14,32 @@ export const metadata: Metadata = {
     "MIMO Labs is a separate experimental space where anyone can try new MIMO features, experimental models and prototypes. Free on every plan.",
 };
 
-const experiments: { icon: typeof Bot; title: string; text: string; who: CreatureId; tint: string }[] = [
+const experiments: { title: string; text: string; who: CreatureId; tint: string }[] = [
   {
-    icon: Bot,
     title: "New AI personalities",
     text: "Meet characters who haven't joined the crew yet, and help decide who makes the cut.",
     who: "bean",
     tint: "bg-[#ffe4f1]",
   },
   {
-    icon: AudioLines,
     title: "Experimental voice experiences",
     text: "New voices, new ways to talk to MIMO, and conversations that feel more natural.",
     who: "puddle",
     tint: "bg-[#d5f5f0]",
   },
   {
-    icon: MousePointerClick,
     title: "New interaction styles",
     text: "Fresh ideas for how you and MIMO work together, beyond the chat box.",
     who: "drip",
     tint: "bg-[#ffe8d9]",
   },
   {
-    icon: Rocket,
     title: "Early access to upcoming features",
     text: "Use what we're building before it ships to everyone, and tell us what to fix.",
     who: "lemon",
     tint: "bg-[#fff3c4]",
   },
   {
-    icon: Wrench,
     title: "Experimental tools and model capabilities",
     text: "Prototype tools and new model abilities, straight from the workbench.",
     who: "nib",
@@ -83,10 +77,7 @@ export default function Labs() {
             {experiments.map((e, i) => (
               <StaggerItem key={e.title} as="article" className={`relative flex flex-col rounded-[32px] p-7 pt-9 ${e.tint} ${i === 4 ? "lg:col-span-2" : ""}`}>
                 <Peek who={e.who} mood={i % 2 ? "hi" : "happy"} tilt={i % 2 ? 6 : -6} className={i % 2 ? "left-7" : "right-7"} />
-                <span className="grid size-12 place-items-center rounded-2xl bg-white">
-                  <e.icon className="size-5" strokeWidth={2.25} aria-hidden />
-                </span>
-                <h3 className="mt-5 text-[1.2rem] leading-tight font-bold">{e.title}</h3>
+                <h3 className="mt-3 text-[1.2rem] leading-tight font-bold">{e.title}</h3>
                 <p className="mt-2 text-ink-2">{e.text}</p>
               </StaggerItem>
             ))}
@@ -102,8 +93,7 @@ export default function Labs() {
           </Parallax>
           <div className="relative grid gap-12 lg:grid-cols-[1fr_1.3fr] lg:gap-16">
             <Reveal>
-              <FlaskConical className="size-9 text-lime" strokeWidth={2} aria-hidden />
-              <h2 className="mt-5 text-[clamp(2rem,4.4vw,3rem)] leading-[1.05] font-extrabold">How Labs works</h2>
+              <h2 className="text-[clamp(2rem,4.4vw,3rem)] leading-[1.05] font-extrabold">How Labs works</h2>
               <p className="mt-5 text-lg text-white/75">
                 Labs sits next to MIMO, not inside it. Your everyday MIMO stays steady while the experiments happen here.
               </p>
