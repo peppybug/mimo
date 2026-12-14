@@ -169,7 +169,7 @@
   wordmark.box.querySelectorAll(".line")[0].childNodes.forEach((n) => n.nodeType === 3 && (n.textContent = ""));
   const tagline = Words(s5, [["Intelligence", "shouldn't", "be", "a", "luxury."]], { x: 0, y: L.lock.tagY, fs: L.lock.tagFs, align: "center", width: W, cls: "body", style: { fontWeight: 700 } });
   const url = el("div", "abs", s5, { fontFamily: "Unbounded", fontWeight: 600, fontSize: L.lock.urlFs + "px", color: C.INK, background: C.LIME, borderRadius: "999px", padding: "0.5em 1.1em", whiteSpace: "nowrap", letterSpacing: "-0.01em", transformOrigin: "50% 50%" });
-  url.textContent = "peppybug.github.io/mimo/pricing";
+  url.textContent = "Free to start";
   const ROW = ["nib", "wedge", "bean", "flick", "drip", "pebble", "moon", "puddle", "lemon", "boot", "peanut", "scoop", "tofu"];
   const row = ROW.map((id, i) => ({ c: new Creature(id, s5), i }));
 
