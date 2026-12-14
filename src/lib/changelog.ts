@@ -18,6 +18,7 @@ const ALL: Release[] = [
       { tag: "new", text: "Chat with MIMO: streamed answers, in English or Nederlands, with tidy formatting and code you can copy." },
       { tag: "new", text: "Conversations are saved to your account and follow you to every device. Rename or delete any of them." },
       { tag: "new", text: "Attach images, PDFs and text files. They're stored privately, and deleting a chat deletes its files." },
+      { tag: "new", text: "MIMO can check today's date and time in your time zone, and every answer shows what it did to get there." },
       { tag: "new", text: "Your dashboard shows your recent conversations and this month's real usage." },
       { tag: "improved", text: "Deleting your account now also deletes your chats and files." },
     ],

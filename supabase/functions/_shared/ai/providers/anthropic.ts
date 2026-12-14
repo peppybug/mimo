@@ -21,6 +21,9 @@ export function anthropicProvider(): Provider {
             cache_control: { type: "ephemeral" },
             system: req.system,
             messages: req.turns.map(toParam),
+            ...(req.tools?.length
+              ? { tools: req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as Anthropic.Beta.BetaTool.InputSchema })) }
+              : {}),
             thinking: { type: "adaptive" },
             ...(opts.effort ? { output_config: { effort: opts.effort } } : {}),
             // On a safety decline, Anthropic re-runs the request on a suitable model inside the same call.
@@ -33,10 +36,15 @@ export function anthropicProvider(): Provider {
         }
         const msg = await stream.finalMessage();
         const u = msg.usage;
-        const stop: StopReason = msg.stop_reason === "refusal" ? "refusal" : msg.stop_reason === "max_tokens" ? "length" : "end";
+        const stop: StopReason =
+          msg.stop_reason === "refusal" ? "refusal" : msg.stop_reason === "max_tokens" ? "length" : msg.stop_reason === "tool_use" ? "tool_use" : "end";
+        for (const b of msg.content)
+          if (b.type === "tool_use") yield { type: "tool_call", call: { type: "tool_call", id: b.id, name: b.name, input: (b.input ?? {}) as Record<string, unknown> } };
         yield {
           type: "done",
           stop,
+          // Thinking blocks (with their signatures) must go back unchanged if the tool loop continues.
+          state: stop === "tool_use" ? { type: "opaque", provider: "anthropic", data: msg.content } : undefined,
           servedBy: msg.model !== model.api_model ? msg.model : undefined,
           usage: {
             ...emptyUsage(),
@@ -54,7 +62,13 @@ export function anthropicProvider(): Provider {
 }
 
 function toParam(t: Turn): Anthropic.Beta.BetaMessageParam {
+  // An assistant turn produced by Claude inside this tool loop: replay it exactly (thinking blocks included).
+  const own = t.parts.find((p) => p.type === "opaque" && p.provider === "anthropic");
+  if (own && own.type === "opaque") return { role: "assistant", content: own.data as Anthropic.Beta.BetaContentBlockParam[] };
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
+  // Tool results must come first in a user turn.
+  for (const p of t.parts)
+    if (p.type === "tool_result") content.push({ type: "tool_result", tool_use_id: p.callId, content: p.content, ...(p.isError ? { is_error: true } : {}) });
   // Files first, then the text, as Anthropic recommends.
   for (const p of t.parts) {
     if (p.type === "image")
@@ -63,6 +77,7 @@ function toParam(t: Turn): Anthropic.Beta.BetaMessageParam {
       content.push({ type: "document", title: p.name, source: { type: "base64", media_type: "application/pdf", data: p.data } });
   }
   for (const p of t.parts) if (p.type === "text" && p.text) content.push({ type: "text", text: p.text });
+  for (const p of t.parts) if (p.type === "tool_call") content.push({ type: "tool_use", id: p.id, name: p.name, input: p.input });
   if (!content.length) content.push({ type: "text", text: "(empty)" });
   return { role: t.role, content };
 }

@@ -67,7 +67,8 @@ src/
   components/chat/        the chat app and its Markdown/code rendering
 supabase/
   migrations/             database schema (accounts, chat, usage, model registry)
-  functions/chat/         the chat Edge Function; functions/_shared/ai/ is the provider-independent AI layer
+  functions/chat/         the text channel (SSE); functions/_shared/mimo/ is the MIMO core (engine, tools, context,
+                          store) shared by every channel; functions/_shared/ai/ is the provider-independent model layer
   lib/site.ts             contact email, team name, "last updated" date for the legal pages
   lib/changelog.ts        the public changelog: add an entry whenever something visible ships
   components/

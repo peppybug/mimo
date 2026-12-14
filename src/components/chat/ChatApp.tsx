@@ -15,7 +15,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { authCode } from "@/lib/auth/errors";
 import {
   ACCEPT, ChatError, deleteConversation, listConversations, loadAttachments, loadMessages, MAX_FILE_BYTES, modelName, renameConversation,
-  signedUrls, streamReply, uploadFile, type Attachment, type ChatMessage, type Conversation,
+  signedUrls, streamReply, toolUses, uploadFile, type Attachment, type ChatMessage, type Conversation, type ToolUse,
 } from "@/lib/chat";
 import { readPrefs } from "@/lib/preferences";
 import { supabase } from "@/lib/supabase";
@@ -69,7 +69,7 @@ function TestingGate() {
 
 /* ================================================================= workspace */
 
-type Draft = { text: string; model: string | null; error: { code: string; message: string } | null; stopped: boolean; streaming: boolean };
+type Draft = { text: string; model: string | null; tools: ToolUse[]; error: { code: string; message: string } | null; stopped: boolean; streaming: boolean };
 type Pending = { key: string; file: File; status: "uploading" | "ready" | "error"; attachment?: Attachment; error?: string };
 
 const SUGGESTIONS = [
@@ -230,10 +230,11 @@ function Workspace() {
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     setBanner(null);
-    setDraft({ text: "", model: null, error: null, stopped: false, streaming: true });
+    setDraft({ text: "", model: null, tools: [], error: null, stopped: false, streaming: true });
     stick.current = true;
     let started = false;
     let acc = "";
+    let tools: ToolUse[] = [];
     let convId = body.conversation_id ?? null;
     try {
       await streamReply(
@@ -252,6 +253,11 @@ function Workspace() {
             setMessages((m) => m.map((x) => (x.id === "pending-user" ? { ...x, id: d.user_message_id } : x)));
           },
           model: (d) => setDraft((x) => x && { ...x, model: d.id }),
+          tool: (d) => {
+            tools = tools.some((t) => t.id === d.id) ? tools.map((t) => (t.id === d.id ? { ...t, ...d } : t)) : [...tools, d];
+            const list = tools;
+            setDraft((x) => x && { ...x, tools: list });
+          },
           delta: (d) => {
             acc += d.text;
             const t = acc;
@@ -266,6 +272,7 @@ function Workspace() {
                 id: d.message_id ?? crypto.randomUUID(), role: "assistant", text: reply, status: "complete",
                 error_code: d.stop === "refusal" ? "refusal" : d.stop === "length" ? "length" : null,
                 model: d.model, attachment_ids: [], created_at: new Date().toISOString(),
+                steps: tools.length ? [{ model: d.model, text: "", results: tools.map((t) => ({ callId: t.id, name: t.name, label: t.label, isError: t.status === "failed" })) }] : [],
               },
             ]);
             setConversations((c) => {
@@ -316,7 +323,7 @@ function Workspace() {
     setPending([]);
     setMessages((m) => [
       ...m.filter((x) => !(x.role === "assistant" && x.status !== "complete" && x === m[m.length - 1])),
-      { id: "pending-user", role: "user", text: value, status: "complete", error_code: null, model: null, attachment_ids: ids, created_at: new Date().toISOString() },
+      { id: "pending-user", role: "user", text: value, status: "complete", error_code: null, model: null, attachment_ids: ids, steps: [], created_at: new Date().toISOString() },
     ]);
     await run({ conversation_id: activeId ?? undefined, text: value, attachment_ids: ids }, restore);
     inputRef.current?.focus();
@@ -590,6 +597,7 @@ function MessageItem({ m, files, thumbs, onRetry, track }: { m: ChatMessage; fil
     <li className="flex gap-3" data-role="assistant">
       <Creature id="mimo" mood="happy" track={track} label="" className="mt-1 h-8 w-auto shrink-0" />
       <div className="min-w-0 flex-1">
+        <ToolTrail tools={toolUses(m.steps)} />
         {m.text ? <Markdown text={m.text} /> : null}
         <MessageFooter text={m.text} model={m.model} note={note} onRetry={onRetry} />
       </div>
@@ -602,6 +610,7 @@ function DraftItem({ draft, onRetry, track }: { draft: Draft; onRetry: () => voi
     <li className="flex gap-3" data-role="assistant" aria-busy={draft.streaming}>
       <Creature id="mimo" mood={draft.streaming ? "thinking" : draft.error ? "surprised" : "happy"} track={track} label="" className={`mt-1 h-8 w-auto shrink-0 ${draft.streaming ? "animate-bob" : ""}`} />
       <div className="min-w-0 flex-1">
+        <ToolTrail tools={draft.tools} />
         {draft.text ? (
           <Markdown text={draft.text} />
         ) : draft.streaming ? (
@@ -616,6 +625,34 @@ function DraftItem({ draft, onRetry, track }: { draft: Draft; onRetry: () => voi
         {!draft.streaming && !draft.error && <MessageFooter text={draft.text} model={draft.model} note={draft.stopped ? "Stopped." : null} />}
       </div>
     </li>
+  );
+}
+
+/** What MIMO did while answering, so the person never has to take its word for it. */
+function ToolTrail({ tools }: { tools: ToolUse[] }) {
+  if (!tools.length) return null;
+  return (
+    <ul className="mb-2 flex flex-wrap gap-2" aria-label="What MIMO did">
+      {tools.map((t) => (
+        <li
+          key={t.id}
+          data-tool={t.name}
+          data-status={t.status}
+          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold ${
+            t.status === "failed" ? "bg-[#fef3f2] text-[#912018]" : "bg-lav text-ink-2"
+          }`}
+        >
+          {t.status === "running" ? (
+            <Loader2 className="size-3.5 animate-spin text-purple" aria-hidden />
+          ) : t.status === "failed" ? (
+            <X className="size-3.5" aria-hidden />
+          ) : (
+            <Check className="size-3.5 text-purple-deep" strokeWidth={3} aria-hidden />
+          )}
+          {t.status === "running" ? `${t.label}…` : t.label}
+        </li>
+      ))}
+    </ul>
   );
 }
 

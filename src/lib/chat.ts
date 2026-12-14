@@ -15,8 +15,19 @@ export type ChatMessage = {
   error_code: string | null;
   model: string | null;
   attachment_ids: string[];
+  /** What MIMO did while answering (tool use), one entry per model call. Empty for plain answers. */
+  steps: Step[];
   created_at: string;
 };
+export type Step = {
+  model: string | null;
+  text: string;
+  results: { callId: string; name: string; label: string; isError?: boolean }[];
+};
+/** A tool use as shown in the conversation. */
+export type ToolUse = { id: string; name: string; label: string; status: "running" | "done" | "failed" };
+export const toolUses = (steps: Step[] | null | undefined): ToolUse[] =>
+  (steps ?? []).flatMap((s) => s.results.map((r) => ({ id: r.callId, name: r.name, label: r.label, status: r.isError ? ("failed" as const) : ("done" as const) })));
 export type Attachment = { id: string; name: string; mime_type: string; size_bytes: number; storage_path: string };
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -32,7 +43,7 @@ export async function listConversations(): Promise<Conversation[]> {
 export async function loadMessages(conversationId: string): Promise<ChatMessage[]> {
   const { data, error } = await supabase()
     .from("messages")
-    .select("id, role, text, status, error_code, model, attachment_ids, created_at")
+    .select("id, role, text, status, error_code, model, attachment_ids, steps, created_at")
     .eq("conversation_id", conversationId)
     .order("created_at");
   if (error) throw error;
@@ -118,6 +129,7 @@ export type StreamHandlers = {
   meta?: (d: { conversation_id: string; user_message_id: string }) => void;
   model?: (d: { id: string; label: string }) => void;
   delta?: (d: { text: string }) => void;
+  tool?: (d: ToolUse) => void;
   done?: (d: { message_id: string | null; model: string | null; stop: string }) => void;
   title?: (d: { title: string }) => void;
   error?: (d: { code: string; message: string }) => void;
@@ -147,7 +159,8 @@ export async function streamReply(
         authorization: `Bearer ${token}`,
         apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       },
-      body: JSON.stringify(body),
+      // The device's time zone lets time-aware tools answer in the person's local time.
+      body: JSON.stringify({ ...body, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }),
       signal,
     });
   } catch (e) {

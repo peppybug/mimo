@@ -1,11 +1,11 @@
 # MIMO AI: how it works, how to switch it on, how to test it
 
-Status, December 2026:
-- **MIMO Chat (text):** built and tested end to end with a local test model.
-- **Real models:** they answer once the steps in [Switch it on](#switch-it-on) are done.
-- **Voice, tools and agents:** not built yet (see [What's not built yet](#whats-not-built-yet)).
+Status, 14 December 2026 (status levels are defined in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md#status-vocabulary)):
+- **MIMO Chat (text), the engine and its tool loop:** *tested locally* with the mock model.
+- **Real models and the deployed environment:** not verified yet. That needs the steps in [Switch it on](#switch-it-on), then a test run with a tester account.
+- **Voice, research, memory, agents and real-world actions:** *designed*, not built (see [What's not built yet](#whats-not-built-yet)).
 
-The background and the reasoning behind these choices are in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md).
+The architecture, the long-term vision and where each capability plugs in are in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md).
 
 ## How it fits together
 
@@ -38,15 +38,21 @@ Browser (GitHub Pages, static)                Supabase (EU)
 | Path | What it does |
 | --- | --- |
 | `supabase/migrations/20261214120000_ai.sql` | Tables, row-level security, the Storage bucket and policies, usage functions, the model registry and safety settings |
-| `supabase/functions/chat/index.ts` | The chat endpoint: auth → access → limits → history → stream → save → usage → title |
+| `supabase/migrations/20261215090000_mimo_engine.sql` | Tool steps and channel on messages, the request log for rate limits, tool settings |
+| `supabase/functions/chat/index.ts` | The text channel: parses the request, streams engine events as SSE, saves the result |
+| `supabase/functions/_shared/mimo/engine.ts` | One MIMO turn, for any channel: models, fallback, the tool loop and its risk rules |
+| `supabase/functions/_shared/mimo/tools.ts` | MIMO's tools, each with a risk level (`read`, `draft`, `act`) |
+| `supabase/functions/_shared/mimo/context.ts` | Who's asking, access and limits (`admit`), model routes, history (including earlier tool steps) |
+| `supabase/functions/_shared/mimo/store.ts` | Saving answers with their steps, the usage ledger, titles |
 | `supabase/functions/_shared/ai/types.ts` | Provider-independent types, `ProviderError`, cost calculation |
 | `supabase/functions/_shared/ai/router.ts` | Picks models for a task (`chat`, `title`, later `voice`, `agent`), handles fallback |
-| `supabase/functions/_shared/ai/persona.ts` | MIMO's system prompt: personality, Dutch/English, honesty rules |
+| `supabase/functions/_shared/ai/persona.ts` | MIMO's system prompt: personality, Dutch/English, text or voice style; what MIMO can and can't do is generated from the enabled tools |
 | `supabase/functions/_shared/ai/providers/*.ts` | One adapter per provider |
 | `src/lib/chat.ts` | Browser side: list, rename and delete conversations, upload files, read the stream |
 | `src/components/chat/` | The chat UI (`ChatApp.tsx`) and Markdown and code rendering (`Markdown.tsx`) |
 | `src/components/dashboard/ChatData.tsx` | Recent conversations and this month's usage in the dashboard |
-| `tests/chat.e2e.mjs` | 18 end-to-end checks |
+| `tests/chat.e2e.mjs` | 19 end-to-end checks |
+| `supabase/functions/_tests/engine_test.ts` | 10 unit tests of the engine's rules |
 
 ## What the chat does today
 
@@ -76,7 +82,9 @@ Browser (GitHub Pages, static)                Supabase (EU)
 | Control | Where | Default |
 | --- | --- | --- |
 | Who can chat | `profiles.ai_access` (only the server or an operator can set it), or a row in `plan_limits` for their plan | Nobody (testers only) |
-| Messages per minute, per user | `ai_settings.requests_per_minute` | 8 |
+| Messages per minute, per user (counted per request in `ai_requests`, failed ones included) | `ai_settings.requests_per_minute` | 8 |
+| Tools MIMO may use | `ai_settings.enabled_tools` | `{get_current_time}` |
+| Model calls per turn (each tool round trip is one more; the last one gets no tools) | `ai_settings.max_tool_steps` | 6 |
 | Longest message | `ai_settings.max_input_chars` | 40 000 characters |
 | Longest answer | `ai_settings.max_output_tokens` (also capped per model) | 8 000 tokens |
 | Files per message | `ai_settings.max_attachments_per_message` | 5 (10 MB each, enforced by the bucket) |
@@ -130,7 +138,7 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-- This applies `supabase/migrations/20261214120000_ai.sql` to your project.
+- This applies `supabase/migrations/20261214120000_ai.sql` and `20261215090000_mimo_engine.sql` to your project, in that order.
 - It only **adds** things: new tables, a column `profiles.ai_access` (default off), the private `attachments` Storage bucket and its policies, usage functions, and the Claude model rows.
 - It doesn't change or delete existing data.
 - `supabase/seed.sql` (the local test model) is **not** sent; `db push` doesn't run seeds.
@@ -212,7 +220,8 @@ Two suites, both against the **local** stack (they create and delete accounts an
 | Suite | Checks |
 | --- | --- |
 | `tests/auth.e2e.mjs` | 40: accounts and dashboard |
-| `tests/chat.e2e.mjs` | 18: the tester gate; 401 without a session; streaming, saving, titles and model label; history across turns; reload and a second (mobile) device; stop then retry; provider failure saved as an error; text and image upload; the 10 MB limit; rename and delete (files included); isolation (another user can't read, post into, retry, download, list or overwrite someone else's chats and files, or grant themselves access); the rate limit (429, typed text kept); the spend cap (503); oversized messages; usage rows and dashboard numbers; the data download includes chats and no tokens; no console errors; account deletion removes chats and files |
+| `supabase/functions/_tests/engine_test.ts` | 10 unit tests: a read tool runs and its result returns to the model; an `act` tool is never executed; a tool the model made up is refused; the step limit; no-model and provider errors; only registered tools can be enabled; the persona claims only abilities that tools provide; voice style; merging history turns |
+| `tests/chat.e2e.mjs` | 19: the tester gate; 401 without a session; streaming, saving, titles and model label; history across turns; reload and a second (mobile) device; stop then retry; provider failure saved as an error; text and image upload; the 10 MB limit; rename and delete (files included); isolation (another user can't read, post into, retry, download, list or overwrite someone else's chats and files, or grant themselves access); the rate limit (429, typed text kept); the spend cap (503); oversized messages; tools (the time tool uses the browser's time zone, the "What MIMO did" trail shows while streaming and after reload, steps and tool usage are saved, and the next turn gets the tool step as history); usage rows and dashboard numbers; the data download includes chats and no tokens; no console errors; account deletion removes chats and files |
 
 Local setup:
 
@@ -242,25 +251,36 @@ npm run build && npx serve out -l 3100
 SUPABASE_SECRET_KEY=<local secret key from `npx supabase status`> node tests/chat.e2e.mjs
 ```
 
-The mock model echoes what it receives. `#fail` in a message makes it fail; `#slow` makes it stream slowly.
+Unit tests (from `supabase/functions`):
+
+```bash
+MIMO_ENABLE_MOCK_PROVIDER=true deno test -A _tests/
+```
+
+The mock model echoes what it receives.
+- `#fail` in a message makes it fail.
+- `#slow` makes it stream slowly.
+- `#tool:<name>` makes it call a tool it was offered.
+- `#rogue:<name>` makes it call one it wasn't offered, to check that MIMO refuses.
 
 **What has *not* been tested:**
 - A real model answering. That needs the key and deployment above; the environment this was built in couldn't reach model APIs.
 - The hosted Edge Function runtime: the same code ran under Deno locally.
-- The OpenAI and Google adapters.
+- The OpenAI and Google adapters, including their tool-calling translation.
+- Tool calling with a real model. The Anthropic tool format and the thinking-block replay follow the SDK's types, but haven't run against the live API.
 
 ## What's not built yet
 
-- **Tools and agents (Phase 5):**
-  - Web search, task tools and consequential actions are not built.
-  - The persona tells the model not to claim them.
-  - The design is in AI-ARCHITECTURE.md §5:
-    - safe tools first;
-    - `act` tools never run without a server-verified confirmation;
-    - credentials are never in the model's context.
+- **More tools and agents (Phase 5):**
+  - The tool loop is built, with one tool (`get_current_time`).
+  - Web research, memory, file creation, code execution, long-running tasks and real-world actions are designed, not built.
+  - The persona tells the model it can't do these, generated from the enabled tools.
+  - The engine refuses any `act` tool until the confirmation flow exists.
+  - Credentials will never be in the model's context.
 - **Voice (Phase 4):**
   - Planned with ElevenLabs Agents as the voice interface, calling MIMO's own endpoint as a "custom LLM", so voice and text share history, persona and tools.
-  - ElevenLabs' current capabilities, pricing and limits will be checked before building.
+  - The engine, persona (spoken style) and schema (`messages.channel`) are ready for it.
+  - ElevenLabs' current interface, pricing and limits still need checking. Their documentation site (elevenlabs.io) wasn't reachable from the build environment, so nothing about it has been verified.
 - **Memory across conversations:** not built.
 - **Plan allowances (Free/Plus/Pro):**
   - `plan_limits` is ready but empty until you decide the numbers.

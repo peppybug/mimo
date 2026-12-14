@@ -94,6 +94,9 @@ const convId = (p) => new URL(p.url()).searchParams.get("c");
 await createUser(A);
 await createUser(B);
 const original = (await admin("/rest/v1/ai_settings?select=*")).body[0];
+// The suite sends far more than a person would in a minute; step 12 tests the limit itself. Restored at the end.
+const TEST_RPM = 100;
+await setSettings({ requests_per_minute: TEST_RPM });
 
 // ---------- 1. access ----------
 await step("1. no tester access → honest private-testing screen, and the function refuses (403)", async () => {
@@ -214,6 +217,35 @@ await step("8. files: text + image upload, sent to the model, thumbnail shown, s
   assert.ok(files.body.every((f) => f.storage_path.startsWith(A.id + "/")));
 });
 
+await step("8b. tools: MIMO checks the time with the person's own time zone, shows it did, and remembers it", async () => {
+  const { ctx, page: p } = await newPage({ timezoneId: "Asia/Tokyo" });
+  page = p; // failure screenshots show this page
+  await signIn(p, A);
+  await send(p, "What time is it? #tool:get_current_time");
+  const trail = p.getByRole("list", { name: "What MIMO did" });
+  await trail.locator('[data-tool="get_current_time"][data-status="done"]').getByText("Checked the time").waitFor();
+  await assistant(p).first().getByText(/Tool get_current_time said: .*Asia\/Tokyo/).waitFor();
+  await shot(p, "tool");
+  const id = convId(p);
+  const saved = await rest(`messages?conversation_id=eq.${id}&role=eq.assistant&select=steps,text`, await token(A));
+  const steps = saved.body[0].steps;
+  assert.equal(steps[0].calls[0].name, "get_current_time");
+  assert.match(steps[0].results[0].content, /Asia\/Tokyo/);
+  const usage = await rest(`usage_events?conversation_id=eq.${id}&select=kind,model,units&order=id`, await token(A));
+  const kinds = usage.body.map((u) => `${u.kind}:${u.model}`);
+  assert.deepEqual(kinds.filter((k) => !k.startsWith("title")), ["chat:mock-echo", "tool:get_current_time", "chat:mock-echo"], JSON.stringify(usage.body));
+  assert.equal(usage.body.find((u) => u.kind === "tool").units, 1);
+  // persists after reload
+  await p.reload();
+  await p.getByRole("list", { name: "What MIMO did" }).getByText("Checked the time").waitFor();
+  // Follow-up in the same conversation: the earlier tool round trip is replayed as history, so the model sees
+  // user → assistant(tool call) → user(tool result) → assistant → user: 3 user turns.
+  await send(p, "thanks");
+  await assistant(p).nth(1).getByText("(turn 3)").waitFor();
+  await ctx.close();
+  page = pA;
+});
+
 await step("9. too-large file is refused before upload", async () => {
   await pA.setInputFiles('input[type="file"]', [{ name: "big.txt", mimeType: "text/plain", buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 97) }]);
   await pA.getByText("Larger than 10 MB").waitFor();
@@ -233,11 +265,11 @@ await step("10. rename and delete conversations (and the delete removes its file
   assert.equal(t.body[0].title, "Weekend plans");
   // delete the conversation with files
   const withFiles = (await rest("messages?attachment_ids=neq.{}&select=conversation_id", await token(A))).body[0].conversation_id;
-  const row = nav.locator("li", { has: pA.locator(`button[aria-label^="Options for"]`) }).filter({ hasText: /Mock title:.*What/ });
+  const row = nav.locator("li", { has: pA.locator(`button[aria-label^="Options for"]`) }).filter({ hasText: /Mock title:.*What's in/ });
   await row.getByRole("button", { name: /^Options for/ }).click();
   await pA.getByRole("button", { name: "Delete" }).click();
   await pA.getByRole("button", { name: "Delete", exact: true }).click();
-  await nav.getByText(/Mock title:.*What/).waitFor({ state: "detached" });
+  await nav.getByText(/Mock title:.*What's in/).waitFor({ state: "detached" });
   const gone = await rest(`conversations?id=eq.${withFiles}&select=id`, await token(A));
   assert.equal(gone.body.length, 0);
   assert.equal((await rest(`messages?conversation_id=eq.${withFiles}&select=id`, await token(A))).body.length, 0);
@@ -288,7 +320,7 @@ await step("12. rate limit → 429 with a clear message, and the typed message i
   await send(pA, "one more please");
   await pA.getByRole("alert").filter({ hasText: "That's a lot of messages" }).waitFor();
   assert.equal(await pA.inputValue("#chat-input"), "one more please");
-  await setSettings({ requests_per_minute: original.requests_per_minute });
+  await setSettings({ requests_per_minute: TEST_RPM });
 });
 
 await step("13. daily spend cap reached → paused (503) for everyone", async () => {

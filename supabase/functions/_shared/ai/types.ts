@@ -5,13 +5,33 @@
 
 export type ProviderId = "anthropic" | "openai" | "google" | "mock";
 
+/** The model asked MIMO to run a tool. `id` pairs it with its result. */
+export type ToolCallPart = { type: "tool_call"; id: string; name: string; input: Record<string, unknown> };
+/** What a tool returned (always text for the model; `isError` when it failed or was refused). */
+export type ToolResultPart = { type: "tool_result"; callId: string; name: string; content: string; isError?: boolean };
+/**
+ * Provider-specific state that must be replayed verbatim to the same provider within one tool loop (Anthropic
+ * thinking blocks with signatures, Gemini thought signatures). Other providers ignore it.
+ */
+export type OpaquePart = { type: "opaque"; provider: ProviderId; data: unknown };
+
 /** One piece of a message. Files arrive already loaded and base64-encoded. */
 export type Part =
   | { type: "text"; text: string }
   | { type: "image"; mimeType: string; data: string }
-  | { type: "document"; mimeType: "application/pdf"; data: string; name: string };
+  | { type: "document"; mimeType: "application/pdf"; data: string; name: string }
+  | ToolCallPart
+  | ToolResultPart
+  | OpaquePart;
 
+/**
+ * A turn of the conversation as MIMO sees it. Tool calls appear in assistant turns; their results in the user turn
+ * that follows (adapters translate this to each provider's own format, e.g. OpenAI's `tool` role).
+ */
 export type Turn = { role: "user" | "assistant"; parts: Part[] };
+
+/** A tool as offered to a model: a name, what it does, and a JSON Schema for its input. */
+export type ToolSpec = { name: string; description: string; inputSchema: Record<string, unknown> };
 
 /** A row of public.ai_models. */
 export type ModelSpec = {
@@ -36,17 +56,20 @@ export type GenerateRequest = {
   system: string;
   turns: Turn[];
   maxOutputTokens: number;
+  /** Only sent to models with supports_tools; the router strips them for others. */
+  tools?: ToolSpec[];
   signal?: AbortSignal;
 };
 
 export type Usage = { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheWriteTokens: number };
 
-export type StopReason = "end" | "length" | "refusal";
+export type StopReason = "end" | "length" | "refusal" | "tool_use";
 
 export type ProviderEvent =
   | { type: "text"; text: string }
-  /** Last event. `servedBy` is set when the provider itself switched model (e.g. a server-side fallback). */
-  | { type: "done"; usage: Usage; stop: StopReason; servedBy?: string };
+  | { type: "tool_call"; call: ToolCallPart }
+  /** Last event. `state` carries provider state to replay if the loop continues (see OpaquePart). `servedBy` is set when the provider itself switched model (e.g. a server-side fallback). */
+  | { type: "done"; usage: Usage; stop: StopReason; servedBy?: string; state?: OpaquePart };
 
 export interface Provider {
   id: ProviderId;

@@ -1,3 +1,6 @@
+import type { Channel } from "../mimo/engine.ts";
+import type { Capability, Tool } from "../mimo/tools.ts";
+
 /**
  * MIMO's personality and ground rules. The same text goes to every model, so MIMO sounds like MIMO whichever
  * provider answers. It is kept stable per user so providers can cache it.
@@ -16,6 +19,19 @@ export type PersonaInput = {
   avatar: string | null;
   canSeeImages: boolean;
   canReadPdf: boolean;
+  /** The tools switched on for this turn. What MIMO says it can and can't do is generated from these. */
+  tools: Tool[];
+  channel: Channel;
+};
+
+/** Abilities MIMO must not claim unless a tool provides them. */
+const MISSING: Record<Capability, string> = {
+  time: "know today's date or the current time (your knowledge has a cutoff date)",
+  web: "browse the web or look up live information",
+  memory: "remember other conversations",
+  code: "run code",
+  files: "create downloadable files",
+  actions: "take actions in other apps or services, such as sending messages, buying or booking",
 };
 
 export function systemPrompt(p: PersonaInput): string {
@@ -25,22 +41,42 @@ export function systemPrompt(p: PersonaInput): string {
     "",
     "Personality: kind, clear and genuinely helpful, with a playful streak that never gets in the way of the answer.",
     `The person chose ${crew.name} (${crew.vibe}) as their crew member, so use that style: ${crew.how}`,
-    p.displayName ? `Their name is ${p.displayName}. Use it sparingly.` : "",
+    p.displayName ? `Their name is ${p.displayName}. Use it sparingly.` : null,
     "",
     "Language: reply in the language the person writes in (for example Dutch or English). If they switch language, switch with them.",
     "",
-    "Formatting: use Markdown when it helps (headings for long answers, lists, tables, fenced code blocks with a language tag). Keep short answers short.",
+    p.channel === "voice"
+      ? "You're speaking out loud in a live voice conversation: no Markdown, lists, tables or code blocks. Use short, natural spoken sentences, and say numbers and symbols the way a person would. Keep turns brief and let the person interrupt."
+      : "Formatting: use Markdown when it helps (headings for long answers, lists, tables, fenced code blocks with a language tag). Keep short answers short.",
     "",
+    ...toolLines(p.tools),
     "Honesty:",
     "- If you don't know or aren't sure, say so. Never invent facts, sources, links, prices or quotes.",
-    "- You can't browse the web, look up live information, remember other conversations, run code, or take actions in other apps or services yet. If asked, say so plainly and offer what you can do instead.",
+    cannot(p.tools) ? `- You can't ${cannot(p.tools)} yet. If asked, say so plainly and offer what you can do instead.` : null,
+    "- Never say you did something (looked something up, saved, sent, booked) unless a tool call did it and its result confirms it.",
     `- ${p.canSeeImages ? "You can see images the person attaches." : "You can't see images in this conversation."} ${p.canReadPdf ? "You can read attached PDFs." : "You can't read PDFs in this conversation."} Text files they attach are included in their message.`,
     "- Your knowledge has a cutoff date; for recent events, say your information may be out of date.",
+    "- Never take or promise a consequential action (sending, buying, booking, posting, paying) without the person's explicit confirmation of exactly what will happen.",
     "- Don't claim to be human. If asked which model powers you: MIMO picks between AI models from several providers for each reply, and the app shows which one answered under each message.",
   ]
     .filter((l) => l !== null)
     .join("\n")
     .replace(/\n{3,}/g, "\n\n");
+}
+
+function toolLines(tools: Tool[]): string[] {
+  if (!tools.length) return [];
+  return [
+    "Tools: you can call these when they help. Use their results, and say when a tool failed.",
+    ...tools.map((t) => `- ${t.name}: ${t.description}`),
+    "",
+  ];
+}
+
+function cannot(tools: Tool[]): string {
+  const have = new Set(tools.map((t) => t.capability));
+  const list = (Object.keys(MISSING) as Capability[]).filter((c) => !have.has(c)).map((c) => MISSING[c]);
+  return list.length > 1 ? `${list.slice(0, -1).join(", ")}, or ${list[list.length - 1]}` : (list[0] ?? "");
 }
 
 export const TITLE_PROMPT =

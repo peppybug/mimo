@@ -11,7 +11,11 @@ const PROVIDERS: Record<ProviderId, Provider> = {
   mock: mockProvider(),
 };
 
-export type Needs = { images?: boolean; pdf?: boolean };
+/**
+ * What a request requires of a model. `tools` is a preference, not a requirement: models with tool support are tried
+ * first (in route order), then the rest, which answer without tools.
+ */
+export type Needs = { images?: boolean; pdf?: boolean; tools?: boolean };
 
 export type RoutedEvent = { type: "model"; model: ModelSpec } | { type: "fallback"; from: string; reason: string } | ProviderEvent;
 
@@ -19,9 +23,10 @@ export class NoModelError extends Error {}
 
 /** The usable models for a task, in route order: enabled, key configured, and able to handle what the request needs. */
 export function candidates(route: ModelSpec[], needs: Needs): ModelSpec[] {
-  return route.filter(
+  const ok = route.filter(
     (m) => m.enabled && PROVIDERS[m.provider]?.available() && (!needs.images || m.supports_images) && (!needs.pdf || m.supports_pdf),
   );
+  return needs.tools ? [...ok.filter((m) => m.supports_tools), ...ok.filter((m) => !m.supports_tools)] : ok;
 }
 
 /**
@@ -37,8 +42,10 @@ export async function* routeStream(route: ModelSpec[], needs: Needs, req: Genera
     let started = false;
     try {
       yield { type: "model", model };
-      for await (const ev of PROVIDERS[model.provider].stream(model, req)) {
-        if (ev.type === "text") started = true;
+      // Tools only go to models that support them; others answer without.
+      const r = model.supports_tools ? req : { ...req, tools: undefined };
+      for await (const ev of PROVIDERS[model.provider].stream(model, r)) {
+        if (ev.type === "text" || ev.type === "tool_call") started = true;
         yield ev;
       }
       return;

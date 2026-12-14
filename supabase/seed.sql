@@ -4,7 +4,7 @@
 insert into public.ai_models
   (id, provider, api_model, label, input_usd_per_mtok, output_usd_per_mtok, context_tokens, max_output_tokens,
    supports_images, supports_pdf, supports_tools, notes)
-values ('mock-echo', 'mock', 'mock-echo', 'Local test model', 1, 2, 200000, 8000, true, true, false, 'Local tests only.')
+values ('mock-echo', 'mock', 'mock-echo', 'Local test model', 1, 2, 200000, 8000, true, true, true, 'Local tests only.')
 on conflict (id) do nothing;
 
 delete from public.ai_routes;

@@ -20,14 +20,23 @@ export function googleProvider(): Provider {
           config: {
             systemInstruction: req.system,
             maxOutputTokens: Math.min(req.maxOutputTokens, model.max_output_tokens),
+            ...(req.tools?.length
+              ? { tools: [{ functionDeclarations: req.tools.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.inputSchema })) }] }
+              : {}),
             abortSignal: req.signal,
           },
         });
         let stop: StopReason = "end";
         const usage = emptyUsage();
+        // Every part the model produced, kept so thought signatures can be replayed if the tool loop continues.
+        const produced: GPart[] = [];
+        const calls: { name: string; args: Record<string, unknown>; id?: string }[] = [];
         for await (const chunk of stream) {
-          const text = chunk.text;
-          if (text) yield { type: "text", text };
+          for (const p of chunk.candidates?.[0]?.content?.parts ?? []) {
+            produced.push(p);
+            if (p.text && !p.thought) yield { type: "text", text: p.text };
+            if (p.functionCall?.name) calls.push({ name: p.functionCall.name, args: (p.functionCall.args ?? {}) as Record<string, unknown>, id: p.functionCall.id });
+          }
           const reason = chunk.candidates?.[0]?.finishReason;
           if (reason === "MAX_TOKENS") stop = "length";
           if (reason === "SAFETY" || reason === "PROHIBITED_CONTENT" || reason === "BLOCKLIST") stop = "refusal";
@@ -40,7 +49,9 @@ export function googleProvider(): Provider {
             usage.outputTokens = (m.candidatesTokenCount ?? 0) + (m.thoughtsTokenCount ?? 0);
           }
         }
-        yield { type: "done", stop, usage };
+        for (const [i, c] of calls.entries()) yield { type: "tool_call", call: { type: "tool_call", id: c.id ?? `call_${i}_${c.name}`, name: c.name, input: c.args } };
+        if (calls.length) stop = "tool_use";
+        yield { type: "done", stop, usage, state: calls.length ? { type: "opaque", provider: "google", data: produced } : undefined };
       } catch (e) {
         throw classify(e);
       }
@@ -49,11 +60,17 @@ export function googleProvider(): Provider {
 }
 
 function toContent(t: Turn): Content {
+  // A model turn produced by Gemini inside this tool loop: replay it exactly (thought signatures included).
+  const own = t.parts.find((p) => p.type === "opaque" && p.provider === "google");
+  if (own && own.type === "opaque") return { role: "model", parts: own.data as GPart[] };
   const parts: GPart[] = [];
   for (const p of t.parts) {
     if (p.type === "text") {
       if (p.text) parts.push({ text: p.text });
-    } else parts.push({ inlineData: { mimeType: p.mimeType, data: p.data } });
+    } else if (p.type === "image" || p.type === "document") parts.push({ inlineData: { mimeType: p.mimeType, data: p.data } });
+    else if (p.type === "tool_call") parts.push({ functionCall: { id: p.id, name: p.name, args: p.input } });
+    else if (p.type === "tool_result")
+      parts.push({ functionResponse: { id: p.callId, name: p.name, response: p.isError ? { error: p.content } : { output: p.content } } });
   }
   return { role: t.role === "assistant" ? "model" : "user", parts: parts.length ? parts : [{ text: "(empty)" }] };
 }
