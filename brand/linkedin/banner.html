@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>MIMO · LinkedIn company banner (1128×191)</title>
+<!-- LinkedIn company cover: 1128×191 (rendered at 2×). LinkedIn's logo box overlaps the bottom-left corner
+     and phones crop the sides, so the left ~300px stays decorative and the words sit in the middle. -->
+<style>
+  @font-face { font-family: "Unbounded"; src: url(../../video/assets/fonts/Unbounded.woff2) format("woff2"); font-weight: 200 900; }
+  @font-face { font-family: "Figtree"; src: url(../../video/assets/fonts/Figtree.woff2) format("woff2"); font-weight: 300 900; }
+  html, body { margin: 0; }
+  #b { position: relative; width: 1128px; height: 191px; overflow: hidden; background: #f5f0ff; font-family: Figtree, sans-serif; color: #201633; }
+  .blob { position: absolute; border-radius: 50%; }
+  .copy { position: absolute; left: 300px; top: 0; height: 191px; display: flex; flex-direction: column; justify-content: center; }
+  h1 { margin: 0; font: 800 33px/1.02 Unbounded, sans-serif; letter-spacing: -0.035em; word-spacing: 0.06em; white-space: nowrap; }
+  .fav { position: relative; display: inline-block; z-index: 0; }
+  .fav svg { position: absolute; left: -4%; width: 108%; bottom: 1%; height: 48%; z-index: -1; }
+  p { margin: 11px 0 0; font-size: 16px; font-weight: 500; color: #4a3f60; }
+  .url { position: absolute; right: 26px; top: 18px; font: 700 13px Figtree, sans-serif; letter-spacing: .02em; color: #6a3fd6; }
+  .crew { position: absolute; left: 0; top: 0; width: 1128px; height: 191px; overflow: visible; }
+</style>
+<script src="../../video/assets/creatures.js"></script>
+</head>
+<body>
+<div id="b">
+  <div class="blob" style="width:420px;height:420px;left:-160px;top:-250px;background:#ece4ff"></div>
+  <div class="blob" style="width:240px;height:240px;left:20px;top:100px;background:#ddd0ff;opacity:.55"></div>
+  <div class="blob" style="width:520px;height:520px;right:-120px;top:-120px;background:#ece4ff"></div>
+  <div class="copy">
+    <h1>Meet your new <span class="fav"><svg viewBox="0 0 300 60" preserveAspectRatio="none"><path d="M6 30C40 12 120 8 200 12c40 2 72 6 92 14 6 10-4 22-22 24-70 8-170 6-240 2C12 50 0 42 6 30Z" fill="#C6FF00"/></svg>favorite</span> AI.</h1>
+    <p>Powerful AI, a little personality, and a whole lot of possibilities.</p>
+  </div>
+  <svg class="crew" viewBox="0 0 1128 191" id="crew"></svg>
+</div>
+<script>
+  const C = window.MIMO.creatures;
+  // Eyes in the site's style: "hi" (open), "happy" (arcs), "wink".
+  function eyes(c, mood, lx = 0, ly = 0) {
+    const f = c.face, s = f.size, L = f.x - f.gap / 2, R = f.x + f.gap / 2, y = f.y, col = c.eye;
+    const arc = (x, yy, w) => `<path d="M${x - w} ${yy + 3 * s}Q${x} ${yy - 9 * s} ${x + w} ${yy + 3 * s}" fill="none" stroke="${col}" stroke-width="${6 * s}" stroke-linecap="round"/>`;
+    const open = (x, yy, rx, ry) => `<ellipse cx="${x + lx}" cy="${yy + ly}" rx="${rx}" ry="${ry}" fill="${col}"/>`;
+    const h = mood === "happy" ? arc(L, y, 8 * s) + arc(R, y + s, 6.5 * s)
+      : mood === "wink" ? arc(L, y, 8 * s) + open(R, y + s, 6 * s, 7.8 * s)
+      : open(L, y, 7.5 * s, 9.5 * s) + open(R, y + s, 6 * s, 7.8 * s);
+    return `<g transform="rotate(${f.rot} ${f.x} ${f.y})">${h}</g>`;
+  }
+  // [id, centre x, size (px per 200 units), baseline y, rotation, mood, look x, look y]
+  const crew = [
+    ["lemon",  878,  92, 204,  6, "happy",  0, 0],
+    ["pebble", 944, 112, 206, -4, "hi",    -4, 0],
+    ["bean",  1090,  98, 203,  7, "wink",   0, 0],
+    ["mimo",  1018, 158, 200,  0, "hi",    -5, 1],
+  ];
+  document.getElementById("crew").innerHTML = crew.map(([id, x, size, base, rot, mood, lx, ly]) => {
+    const c = C[id], k = size / 200;
+    // Feet at (x, base): the creature's own feet sit around y=172 in its 200-unit box.
+    return `<g transform="translate(${x - 100 * k} ${base - 172 * k}) scale(${k}) rotate(${rot} 100 172)">
+      <path d="${c.path}" fill="${c.color}"/>${eyes(c, mood, lx, ly)}</g>`;
+  }).join("");
+</script>
+</body>
+</html>
