@@ -48,6 +48,10 @@ export default function Changelog() {
             <span aria-hidden className="absolute top-2 bottom-2 left-[7px] w-0.5 bg-line md:left-[calc(13rem+7px)]" />
             {CHANGELOG.map((r, i) => (
               <li key={r.title} className="relative grid gap-3 pb-14 pl-9 md:grid-cols-[13rem_1fr] md:gap-0 md:pl-0">
+                <span
+                  aria-hidden
+                  className={`absolute top-1.5 left-0 size-4 rounded-full md:left-[13rem] ${i === 0 ? "bg-lime" : "bg-purple"}`}
+                />
                 <Reveal y={16} className="md:pt-0.5 md:pr-8">
                   <time dateTime={r.iso} className="font-display text-[0.8125rem] font-bold text-ink-3">
                     {r.date}
