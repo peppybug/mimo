@@ -117,6 +117,9 @@ export async function runTurn(input: TurnInput, emit: (e: EngineEvent) => void):
       turns.push({ role: "user", parts: step.results.map(({ type, callId, name, content, isError }) => ({ type, callId, name, content, isError })) });
     }
   } catch (e) {
+    // A call that failed or was stopped part-way is still billed for what the provider reported.
+    const failing = steps[steps.length - 1];
+    if (failing && !failing.usage && e instanceof ProviderError && e.usage) failing.usage = e.usage;
     if (!input.signal?.aborted) {
       error = e instanceof NoModelError ? e.message : e instanceof ProviderError ? e.code : "unknown";
       console.error("[engine] turn failed:", error, e instanceof Error ? e.message : e);

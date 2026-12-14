@@ -52,13 +52,17 @@ const usageRow = (r: { user_id: string; conversation_id: string; kind: string; p
 /** One usage row per model call, and one per tool that actually ran. Costs come from the registry's prices. */
 export async function recordUsage(
   admin: SupabaseClient,
-  a: { userId: string; conversationId: string; channel: Channel; result: TurnResult; promptChars: number },
+  a: { userId: string; conversationId: string; channel: Channel; result: TurnResult; route: ModelSpec[]; inputTokens: number },
 ) {
   const rows = [];
   for (const s of a.result.steps) {
     if (s.model && (s.usage || s.text || s.calls.length)) {
+      // Only when the provider reported nothing (a call cut off before it said how much it used): estimate from the
+      // measured request size, never from raw file bytes.
       const estimated = !s.usage;
-      const u = s.usage ?? { ...emptyUsage(), inputTokens: Math.ceil(a.promptChars / 4), outputTokens: Math.ceil(s.text.length / 4) };
+      const u = s.usage ?? { ...emptyUsage(), inputTokens: a.inputTokens, outputTokens: Math.ceil(s.text.length / 4) };
+      // Price the model that actually answered, if it's a different one we know.
+      const priced = (s.servedBy && a.route.find((m) => m.api_model === s.servedBy || m.id === s.servedBy)) || s.model;
       rows.push(usageRow({
         user_id: a.userId,
         conversation_id: a.conversationId,
@@ -69,7 +73,7 @@ export async function recordUsage(
         output_tokens: u.outputTokens,
         cache_read_tokens: u.cacheReadTokens,
         cache_write_tokens: u.cacheWriteTokens,
-        cost_usd: costUsd(s.model, u),
+        cost_usd: costUsd(priced, u),
         estimated,
       }));
     }

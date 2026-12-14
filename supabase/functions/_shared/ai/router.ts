@@ -2,7 +2,7 @@ import { anthropicProvider } from "./providers/anthropic.ts";
 import { googleProvider } from "./providers/google.ts";
 import { mockProvider } from "./providers/mock.ts";
 import { openaiProvider } from "./providers/openai.ts";
-import { ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type ProviderId } from "./types.ts";
+import { estimateTokens, ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type ProviderId } from "./types.ts";
 
 const PROVIDERS: Record<ProviderId, Provider> = {
   anthropic: anthropicProvider(),
@@ -58,6 +58,24 @@ export async function* routeStream(route: ModelSpec[], needs: Needs, req: Genera
     }
   }
   throw last ?? new NoModelError("no_model");
+}
+
+/**
+ * How many input tokens a request would cost on the model that would answer it. Exact where it matters most (files,
+ * counted by the provider, free of charge); otherwise a deliberately generous estimate.
+ */
+export async function measureInput(route: ModelSpec[], needs: Needs, req: GenerateRequest): Promise<{ tokens: number; exact: boolean }> {
+  const model = candidates(route, needs)[0];
+  const provider = model && PROVIDERS[model.provider];
+  const hasFiles = req.turns.some((t) => t.parts.some((p) => p.type === "document" || p.type === "image"));
+  if (hasFiles && provider?.countTokens) {
+    try {
+      return { tokens: await provider.countTokens(model, model.supports_tools ? req : { ...req, tools: undefined }), exact: true };
+    } catch (e) {
+      console.error(`[router] token count failed on ${model.id}: ${e instanceof Error ? e.message : e}`);
+    }
+  }
+  return { tokens: estimateTokens(req), exact: false };
 }
 
 /** Collects a whole (short) reply, e.g. for titles. */

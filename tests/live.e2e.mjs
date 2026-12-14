@@ -1,8 +1,15 @@
 // Live check of the DEPLOYED MIMO Chat: the real site, the hosted Edge Function and a real model.
 //
 // Unlike chat.e2e.mjs (local stack, mock model), every message here is answered by the real model and costs money
-// (a full run is roughly $0.10–0.30 with Claude Opus 5.5). It never creates or deletes accounts: give it two
-// existing test accounts, A with ai_access = true and B without.
+// (a full run is roughly $0.10–0.30 with Claude Opus 5.5). It never creates or deletes accounts and never changes
+// anyone's access: give it two existing test accounts, A with ai_access = true and B without.
+//
+// What it changes, and how it puts it back:
+//   - ai_settings (requests_per_minute, daily_spend_cap_usd, max_input_tokens) for a few seconds in steps 12–14.
+//     Restored in a finally block and on Ctrl-C / SIGTERM. While changed they only ever make limits stricter, so an
+//     interrupted run can block chat, never overspend. It refuses to start if the settings already look like test values.
+//   - Test data: the conversations and files A makes during the run are deleted at the end, pass or fail. Usage rows
+//     stay (with the conversation link cleared), because they are the record of what was spent.
 //
 //   LIVE_USERS=users.json              {"A": {"email","password"}, "B": {"email","password"}}
 //   SUPABASE_URL=https://<ref>.supabase.co
@@ -89,9 +96,22 @@ async function chat(token, body) {
 
 const A = await client(users.A);
 const B = await client(users.B);
-const original = (await sql("select requests_per_minute, daily_spend_cap_usd from public.ai_settings"))[0];
-const startedAt = (await sql("select now() as t"))[0].t;
+const original = (await sql("select requests_per_minute, daily_spend_cap_usd, max_input_tokens from public.ai_settings"))[0];
 console.log(`limits before: ${JSON.stringify(original)}`);
+if (Number(original.daily_spend_cap_usd) < 0.5 || original.requests_per_minute < 2 || original.max_input_tokens < 10_000) {
+  console.error("These limits look like leftovers from an interrupted run. Set them back first, e.g.:\n" +
+    "  update public.ai_settings set requests_per_minute = 8, daily_spend_cap_usd = 5, max_input_tokens = 200000;");
+  process.exit(2);
+}
+const startedAt = (await sql("select now() as t"))[0].t;
+const restoreLimits = () =>
+  sql(`update public.ai_settings set requests_per_minute = ${original.requests_per_minute}, daily_spend_cap_usd = ${original.daily_spend_cap_usd}, max_input_tokens = ${original.max_input_tokens}`);
+for (const sig of ["SIGINT", "SIGTERM"])
+  process.on(sig, async () => {
+    console.log(`\n${sig}: restoring limits before exiting`);
+    await restoreLimits().catch((e) => console.error("RESTORE FAILED, fix by hand:", e.message));
+    process.exit(130);
+  });
 let c1, c2, c3, aFile;
 
 try {
@@ -130,6 +150,41 @@ try {
     assert.ok(data.filter((m) => m.role === "assistant").every((m) => m.status === "complete" && m.model && m.text.length > 0), JSON.stringify(data));
     const conv = await A.sb.from("conversations").select("title").eq("id", c1).single();
     assert.ok(conv.data.title);
+  });
+
+  await step("3b. stop: an answer stopped part-way is saved as stopped and costed from the provider's own numbers", async () => {
+    const ctrl = new AbortController();
+    const t0 = Date.now();
+    const r = await fetch(FN, {
+      method: "POST",
+      headers: { authorization: `Bearer ${A.token}`, "content-type": "application/json", origin: "https://peppybug.github.io" },
+      body: JSON.stringify({ text: "Write a 600-word story about a lighthouse keeper.", timezone: "Europe/Amsterdam" }),
+      signal: ctrl.signal,
+    });
+    const dec = new TextDecoder();
+    let buf = "";
+    let conv;
+    try {
+      for await (const chunk of r.body) {
+        buf += dec.decode(chunk, { stream: true });
+        conv ??= /"conversation_id":"([^"]+)"/.exec(buf)?.[1];
+        if (buf.includes("event: delta") && buf.split("event: delta").length > 4) {
+          ctrl.abort();
+          break;
+        }
+      }
+    } catch {
+      /* aborted */
+    }
+    console.log(`     stopped after ${Date.now() - t0} ms`);
+    await new Promise((res) => setTimeout(res, 4000)); // the function saves after the stream ends
+    const msg = await sql(`select status, length(text)::int n from public.messages where conversation_id = '${conv}' and role = 'assistant'`);
+    assert.equal(msg[0]?.status, "stopped", JSON.stringify(msg));
+    const u = await sql(`select input_tokens, output_tokens, estimated, cost_usd::float8 cost from public.usage_events where conversation_id = '${conv}' and kind = 'chat'`);
+    console.log(`     usage: ${JSON.stringify(u)}`);
+    assert.equal(u.length, 1);
+    assert.equal(u[0].estimated, false, "tokens came from Anthropic's stream, not an estimate");
+    assert.ok(u[0].input_tokens > 0 && u[0].cost < 0.2);
   });
 
   // ---- The real site, in a browser (Tokyo time zone for the tool check) ----
@@ -324,10 +379,30 @@ try {
     assert.equal(r.status, 503, JSON.stringify(r.json));
     assert.equal(r.json.error.code, "paused");
   });
+
+  await step("14. size limit: a request over max_input_tokens is refused before any model call, and nothing is kept", async () => {
+    await sql(`update public.ai_settings set daily_spend_cap_usd = ${original.daily_spend_cap_usd}, max_input_tokens = 50`);
+    const before = await sql(`select (select count(*)::int from public.messages where user_id = '${A.id}') m, (select count(*)::int from public.usage_events where user_id = '${A.id}') u`);
+    const r = await chat(A.token, { conversation_id: c2, text: "A message that is clearly longer than fifty tokens once the system prompt is counted." });
+    assert.equal(r.status, 413, JSON.stringify(r.json));
+    assert.equal(r.json.error.code, "too_large");
+    const after = await sql(`select (select count(*)::int from public.messages where user_id = '${A.id}') m, (select count(*)::int from public.usage_events where user_id = '${A.id}') u`);
+    assert.deepEqual(after, before, "no message saved and no cost recorded");
+  });
 } finally {
-  await sql(`update public.ai_settings set requests_per_minute = ${original.requests_per_minute}, daily_spend_cap_usd = ${original.daily_spend_cap_usd}`);
-  const after = (await sql("select requests_per_minute, daily_spend_cap_usd from public.ai_settings"))[0];
-  console.log(`limits restored: ${JSON.stringify(after)}`);
+  await restoreLimits();
+  const after = (await sql("select requests_per_minute, daily_spend_cap_usd, max_input_tokens from public.ai_settings"))[0];
+  const restored = JSON.stringify(after) === JSON.stringify(original);
+  console.log(`limits restored: ${JSON.stringify(after)}${restored ? "" : "  <-- NOT the original values, fix by hand"}`);
+  results.push({ name: "limits restored", ok: restored });
+  // Test data: this run's conversations (messages go with them) and A's files. Usage rows stay as the spend record.
+  const { data: files } = await A.sb.from("attachments").select("storage_path").gte("created_at", startedAt);
+  if (files?.length) await A.sb.storage.from("attachments").remove(files.map((f) => f.storage_path));
+  await A.sb.from("attachments").delete().gte("created_at", startedAt);
+  await A.sb.from("conversations").delete().gte("created_at", startedAt);
+  const left = await sql(`select (select count(*)::int from public.conversations where user_id = '${A.id}' and created_at >= '${startedAt}') c,
+    (select count(*)::int from public.attachments where user_id = '${A.id}' and created_at >= '${startedAt}') f`);
+  console.log(`test data left behind: ${JSON.stringify(left[0])}`);
   void c3;
 }
 

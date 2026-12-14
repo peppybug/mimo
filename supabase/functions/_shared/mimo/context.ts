@@ -17,6 +17,7 @@ export type Settings = {
   history_char_budget: number;
   enabled_tools: string[];
   max_tool_steps: number;
+  max_input_tokens: number;
 };
 
 export type Profile = { display_name: string | null; avatar: string | null; plan: string; ai_access: boolean };
@@ -33,7 +34,7 @@ export async function loadPerson(admin: SupabaseClient, userId: string) {
 
 /**
  * May this person start a turn now? Checks access (tester or a plan allowance), the per-user request rate and the
- * global daily spend cap. On success, logs the request (so concurrent requests count too).
+ * global daily spend cap. On success, logs the request (atomically with the rate check, so concurrent requests count too).
  */
 export async function admit(admin: SupabaseClient, userId: string, profile: Profile, settings: Settings, channel: Channel): Promise<Refusal | null> {
   if (!profile.ai_access) {
@@ -44,16 +45,14 @@ export async function admit(admin: SupabaseClient, userId: string, profile: Prof
     const { data: spent } = await admin.rpc("ai_user_spend", { uid: userId, since: monthStart });
     if (Number(spent) >= Number(limit.monthly_cost_usd)) return { status: 429, code: "allowance_used", message: "You've used this month's allowance." };
   }
-  const minuteAgo = new Date(Date.now() - 60_000).toISOString();
-  const [{ count: recent }, { data: spentToday }] = await Promise.all([
-    admin.from("ai_requests").select("id", { count: "exact", head: true }).eq("user_id", userId).gte("created_at", minuteAgo),
-    admin.rpc("ai_spend_today"),
-  ]);
-  if ((recent ?? 0) >= settings.requests_per_minute)
-    return { status: 429, code: "rate_limited", message: "That's a lot of messages at once. Wait a minute and try again." };
-  if (Number(spentToday) >= Number(settings.daily_spend_cap_usd))
+  const { data: spentToday, error: spendErr } = await admin.rpc("ai_spend_today");
+  // Fail closed: if today's spend can't be read, don't call a paid model.
+  if (spendErr || Number(spentToday) >= Number(settings.daily_spend_cap_usd))
     return { status: 503, code: "paused", message: "MIMO is taking a short break. Please try again later." };
-  await admin.from("ai_requests").insert({ user_id: userId, channel });
+  // Checks the per-minute limit and logs this request in one locked step, so simultaneous requests can't all slip through.
+  const { data: admitted, error: rateErr } = await admin.rpc("ai_admit_request", { uid: userId, channel, per_minute: settings.requests_per_minute });
+  if (rateErr || admitted !== true)
+    return { status: 429, code: "rate_limited", message: "That's a lot of messages at once. Wait a minute and try again." };
   return null;
 }
 

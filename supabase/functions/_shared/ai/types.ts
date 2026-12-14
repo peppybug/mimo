@@ -76,12 +76,16 @@ export interface Provider {
   /** True when the provider's key is configured on the server. */
   available(): boolean;
   stream(model: ModelSpec, req: GenerateRequest): AsyncIterable<ProviderEvent>;
+  /** Exact input tokens for a request, where the provider can count them without running it (used for the size guard). */
+  countTokens?(model: ModelSpec, req: GenerateRequest): Promise<number>;
 }
 
 export type ProviderErrorCode = "auth" | "rate_limited" | "overloaded" | "bad_request" | "too_large" | "network" | "unknown";
 
 /** A provider failure, classified so the router can decide whether another model might succeed. */
 export class ProviderError extends Error {
+  /** Tokens the provider reported before the call failed or was stopped (it bills them), when known. */
+  usage?: Usage;
   constructor(
     message: string,
     public code: ProviderErrorCode,
@@ -106,4 +110,23 @@ export function costUsd(m: ModelSpec, u: Usage): number {
       u.cacheWriteTokens * Number(m.cache_write_usd_per_mtok)) /
     1_000_000
   );
+}
+
+/**
+ * A rough, generous count of a request's input tokens, for when the provider can't count them: ~3 characters per
+ * token for text (English is nearer 4), 1,600 per image (providers downscale large images to about that), and
+ * 1 token per 8 bytes of PDF.
+ */
+export function estimateTokens(req: Pick<GenerateRequest, "system" | "turns" | "tools">): number {
+  let chars = req.system.length + JSON.stringify(req.tools ?? []).length;
+  let tokens = 0;
+  for (const t of req.turns)
+    for (const p of t.parts) {
+      if (p.type === "text") chars += p.text.length;
+      else if (p.type === "image") tokens += 1600;
+      else if (p.type === "document") tokens += Math.ceil((p.data.length * 0.75) / 8);
+      else if (p.type === "tool_call") chars += JSON.stringify(p.input).length + p.name.length;
+      else if (p.type === "tool_result") chars += p.content.length;
+    }
+  return tokens + Math.ceil(chars / 3);
 }

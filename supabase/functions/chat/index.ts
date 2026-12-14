@@ -18,6 +18,7 @@
  */
 import { createClient } from "@supabase/supabase-js";
 import { systemPrompt } from "../_shared/ai/persona.ts";
+import { measureInput } from "../_shared/ai/router.ts";
 import { runTurn } from "../_shared/mimo/engine.ts";
 import { admit, loadHistory, loadPerson, loadRoute } from "../_shared/mimo/context.ts";
 import { makeTitle, recordUsage, saveAnswer } from "../_shared/mimo/store.ts";
@@ -89,6 +90,7 @@ Deno.serve(async (req) => {
 
   let userMessageId: string;
   let userText: string;
+  let createdConversation = false;
   if (body.retry) {
     // Drop a failed or stopped answer, then answer the last user message again.
     const { data: lastMsgs } = await admin.from("messages").select("id, role, status, text").eq("conversation_id", conversationId!).order("created_at", { ascending: false }).limit(2);
@@ -113,6 +115,7 @@ Deno.serve(async (req) => {
       if (error) return fail(req, 500, "server", "Couldn't start a conversation.");
       conversation = data;
       conversationId = data.id;
+      createdConversation = true;
     }
     const { data: um, error: umErr } = await admin
       .from("messages")
@@ -136,6 +139,18 @@ Deno.serve(async (req) => {
     tools,
     channel: "text",
   });
+
+  // ---- size guard: refuse an oversized request before any model is paid for it
+  const toolSpecs = tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema }));
+  const size = await measureInput(chatRoute, { ...needs, tools: toolSpecs.length > 0 }, { system, turns, tools: toolSpecs, maxOutputTokens: settings.max_output_tokens });
+  if (size.tokens > settings.max_input_tokens) {
+    // Undo this request's message so the conversation isn't left stuck on it; the browser puts the text and files back.
+    if (!body.retry) {
+      if (createdConversation) await admin.from("conversations").delete().eq("id", conversationId!).eq("user_id", userId);
+      else await admin.from("messages").delete().eq("id", userMessageId).eq("user_id", userId);
+    }
+    return fail(req, 413, "too_large", "That's more than MIMO can read in one go. Try fewer or smaller files, a shorter message, or a new chat.");
+  }
 
   // ---- stream
   const enc = new TextEncoder();
@@ -175,7 +190,7 @@ Deno.serve(async (req) => {
 
       // ---- save (complete, stopped part-way, or failed) and account for it
       const assistantId = await saveAnswer(admin, { userId, conversationId: conversationId!, channel: "text", result });
-      await recordUsage(admin, { userId, conversationId: conversationId!, channel: "text", result, promptChars: system.length + JSON.stringify(turns).length });
+      await recordUsage(admin, { userId, conversationId: conversationId!, channel: "text", result, route: chatRoute, inputTokens: size.tokens });
 
       const last = [...result.steps].reverse().find((s) => s.model);
       if (result.error) send("error", { code: result.error, message: errorMessage(result.error) });

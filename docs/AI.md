@@ -1,8 +1,9 @@
 # MIMO AI: how it works, how to switch it on, how to test it
 
-Status, 14 December 2026 (status levels are defined in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md#status-vocabulary)):
+Status, 16 December 2026 (status levels are defined in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md#status-vocabulary)):
 - **MIMO Chat (text), the engine and its tool loop:** *tested locally* with the mock model.
-- **Real models and the deployed environment:** not verified yet. That needs the steps in [Switch it on](#switch-it-on), then a test run with a tester account.
+- **Deployed environment:** migrations applied and the `chat` function deployed on the hosted project. Sign-in, the tester gate, the rate limit and the "no model connected" path are checked against it.
+- **Real models:** not verified yet. No `ANTHROPIC_API_KEY` is set, so no real model has answered. Next: add the key, then run `tests/live.e2e.mjs`.
 - **Voice, research, memory, agents and real-world actions:** *designed*, not built (see [What's not built yet](#whats-not-built-yet)).
 
 The architecture, the long-term vision and where each capability plugs in are in [AI-ARCHITECTURE.md](AI-ARCHITECTURE.md).
@@ -51,8 +52,10 @@ Browser (GitHub Pages, static)                Supabase (EU)
 | `src/lib/chat.ts` | Browser side: list, rename and delete conversations, upload files, read the stream |
 | `src/components/chat/` | The chat UI (`ChatApp.tsx`) and Markdown and code rendering (`Markdown.tsx`) |
 | `src/components/dashboard/ChatData.tsx` | Recent conversations and this month's usage in the dashboard |
-| `tests/chat.e2e.mjs` | 19 end-to-end checks |
-| `supabase/functions/_tests/engine_test.ts` | 10 unit tests of the engine's rules |
+| `tests/chat.e2e.mjs` | 19 end-to-end checks (local) |
+| `tests/live.e2e.mjs` | 17 checks of the deployed system with a real model (paid) |
+| `supabase/migrations/20261216090000_cost_guards.sql` | Atomic rate limit, the request size limit, refusal fallback off |
+| `supabase/functions/_tests/engine_test.ts` | 11 unit tests of the engine's rules |
 
 ## What the chat does today
 
@@ -82,18 +85,21 @@ Browser (GitHub Pages, static)                Supabase (EU)
 | Control | Where | Default |
 | --- | --- | --- |
 | Who can chat | `profiles.ai_access` (only the server or an operator can set it), or a row in `plan_limits` for their plan | Nobody (testers only) |
-| Messages per minute, per user (counted per request in `ai_requests`, failed ones included) | `ai_settings.requests_per_minute` | 8 |
+| Messages per minute, per user (every admitted request is logged in `ai_requests`, including ones that fail later; checking and logging are one locked step, so simultaneous requests can't all slip through) | `ai_settings.requests_per_minute` | 8 |
+| Largest request (input tokens: message, history and files together; counted exactly by Anthropic when files are attached, estimated generously otherwise; checked before any model is called, and a refused message isn't kept) | `ai_settings.max_input_tokens` | 200 000 (≈ $0.80 on Opus 5.5) |
 | Tools MIMO may use | `ai_settings.enabled_tools` | `{get_current_time}` |
 | Model calls per turn (each tool round trip is one more; the last one gets no tools) | `ai_settings.max_tool_steps` | 6 |
 | Longest message | `ai_settings.max_input_chars` | 40 000 characters |
 | Longest answer | `ai_settings.max_output_tokens` (also capped per model) | 8 000 tokens |
 | Files per message | `ai_settings.max_attachments_per_message` | 5 (10 MB each, enforced by the bucket) |
 | History sent with each message | `ai_settings.history_char_budget` | 120 000 characters |
-| **Daily spend cap, everyone together** | `ai_settings.daily_spend_cap_usd` | **$5/day**: once reached, chat pauses for everyone until midnight UTC |
+| **Daily spend cap, everyone together** | `ai_settings.daily_spend_cap_usd` | **$5/day**: once reached, chat pauses for everyone until midnight UTC. Checked when a request starts, so answers already running can take the day slightly past it (see below). If today's spend can't be read, chat pauses. |
 
 **Usage tracking:**
 - Every reply and title is recorded in `usage_events`, with tokens and the cost calculated from the prices in `ai_models`.
-- If a provider doesn't report usage, the row is marked `estimated`.
+- If an answer is stopped or breaks off, Anthropic's own token counts from the stream so far are recorded. Only if the provider reported nothing is the row an `estimated` one, from the measured request size (never from raw file bytes).
+- A request refused before reaching a model (no access, rate limit, spend cap, too large) records no cost. A provider error before any output records none either.
+- Costs are priced on the model that actually answered.
 - Users see their own monthly totals (conversations, messages, tokens) in the dashboard.
 - No allowance is shown yet because none exists: MIMO Free limits are a decision you haven't made, and the dashboard says so.
 
@@ -103,11 +109,21 @@ Browser (GitHub Pages, static)                Supabase (EU)
 - Long conversations and PDFs cost more, because history and files are re-sent each turn (prompt caching reduces repeat costs).
 - Check current prices before changing the cap.
 
-**Refusal fallback (Anthropic):**
-- Opus and Sonnet are set up with Anthropic's server-side fallback (`options.fallbacks = "default"`).
-- If the requested model declines a request on safety grounds, Anthropic may answer with another Claude model instead.
-- The chat shows the model that actually answered ("via …"), and usage is recorded against it.
-- To turn this off, remove `fallbacks` from that model's `options` in `ai_models`.
+**Worst cases, and the hard ceiling:**
+- One model call can cost at most about $1.16: 200 000 input tokens written to the prompt cache ($1.00) plus 8 000 output tokens ($0.16).
+- A turn that uses tools makes up to `max_tool_steps` (6) calls, but later calls read the cache (about $0.20 each). So the worst single turn is about $2.20. With today's one tool, that's very unlikely.
+- The daily cap stops new requests, not ones already running. A tester sending large requests as fast as the rate limit allows could take a day past $5 before the cap catches up.
+- So also set a **monthly spend limit in the Anthropic Console** (Settings → Limits). It's the ceiling MIMO's own code can't overshoot.
+
+**Refusal fallback (Anthropic): off.**
+- Anthropic can re-run a declined request on another Claude model (`options.fallbacks = "default"`). That model may cost more, and the declined part is billed too.
+- So it's switched off (migration `20261216090000_cost_guards.sql`): a declined request ends as a refusal, shown in the chat.
+- MIMO's own fallback (Opus → Sonnet when Opus is down or overloaded, before any text) stays on. Sonnet is cheaper.
+- To turn the refusal fallback back on, after checking its billing against real usage:
+
+```sql
+update public.ai_models set options = options || '{"fallbacks": "default"}' where id in ('claude-opus-5-5', 'claude-sonnet-5-5');
+```
 
 ## Switch it on
 
@@ -138,7 +154,7 @@ npx supabase link --project-ref YOUR_PROJECT_REF
 npx supabase db push
 ```
 
-- This applies `supabase/migrations/20261214120000_ai.sql` and `20261215090000_mimo_engine.sql` to your project, in that order.
+- This applies any migrations in `supabase/migrations/` your project doesn't have yet, in order. (On the current project they are all applied already.)
 - It only **adds** things: new tables, a column `profiles.ai_access` (default off), the private `attachments` Storage bucket and its policies, usage functions, and the Claude model rows.
 - It doesn't change or delete existing data.
 - `supabase/seed.sql` (the local test model) is **not** sent; `db push` doesn't run seeds.
@@ -220,7 +236,7 @@ Two suites, both against the **local** stack (they create and delete accounts an
 | Suite | Checks |
 | --- | --- |
 | `tests/auth.e2e.mjs` | 40: accounts and dashboard |
-| `supabase/functions/_tests/engine_test.ts` | 10 unit tests: a read tool runs and its result returns to the model; an `act` tool is never executed; a tool the model made up is refused; the step limit; no-model and provider errors; only registered tools can be enabled; the persona claims only abilities that tools provide; voice style; merging history turns |
+| `supabase/functions/_tests/engine_test.ts` | 11 unit tests: a read tool runs and its result returns to the model; an `act` tool is never executed; a tool the model made up is refused; the step limit; no-model and provider errors; only registered tools can be enabled; the persona claims only abilities that tools provide; voice style; merging history turns |
 | `tests/chat.e2e.mjs` | 19: the tester gate; 401 without a session; streaming, saving, titles and model label; history across turns; reload and a second (mobile) device; stop then retry; provider failure saved as an error; text and image upload; the 10 MB limit; rename and delete (files included); isolation (another user can't read, post into, retry, download, list or overwrite someone else's chats and files, or grant themselves access); the rate limit (429, typed text kept); the spend cap (503); oversized messages; tools (the time tool uses the browser's time zone, the "What MIMO did" trail shows while streaming and after reload, steps and tool usage are saved, and the next turn gets the tool step as history); usage rows and dashboard numbers; the data download includes chats and no tokens; no console errors; account deletion removes chats and files |
 
 Local setup:
@@ -263,9 +279,22 @@ The mock model echoes what it receives.
 - `#tool:<name>` makes it call a tool it was offered.
 - `#rogue:<name>` makes it call one it wasn't offered, to check that MIMO refuses.
 
+**Live check of the deployed system** (`tests/live.e2e.mjs`, 17 checks; costs real money, roughly $0.10–0.30 per run):
+- **What it covers:**
+  - a real answer, streamed through the hosted function;
+  - history, saving, and a stopped answer's real token counts;
+  - the live site in a browser: reopening a chat, the answer appearing as it's written, an image, a PDF and a text file read by the model, the time tool in Tokyo time, no console errors;
+  - isolation between users, and the function's ownership checks;
+  - every cost checked against tokens × prices;
+  - the rate limit, the spend cap and the size limit.
+- **Its inputs:** two existing test accounts (A a tester, B not), a Supabase access token, and the project URL and public key. The header of the file lists the variables.
+- **What it leaves behind:**
+  - It changes the limits only to make them stricter, for seconds, and restores them at the end, even on Ctrl-C.
+  - It won't start if the limits already look like leftovers from an interrupted run.
+  - It deletes the conversations and files it made. Their usage rows stay as the record of spending.
+
 **What has *not* been tested:**
-- A real model answering. That needs the key and deployment above; the environment this was built in couldn't reach model APIs.
-- The hosted Edge Function runtime: the same code ran under Deno locally.
+- A real model answering: no API key is configured yet.
 - The OpenAI and Google adapters, including their tool-calling translation.
 - Tool calling with a real model. The Anthropic tool format and the thinking-block replay follow the SDK's types, but haven't run against the live API.
 

@@ -5,7 +5,7 @@ import { runTurn, type EngineEvent } from "../_shared/mimo/engine.ts";
 import { TOOLS, enabledTools, type Tool } from "../_shared/mimo/tools.ts";
 import { mergeTurns } from "../_shared/mimo/context.ts";
 import { systemPrompt } from "../_shared/ai/persona.ts";
-import type { ModelSpec, Turn } from "../_shared/ai/types.ts";
+import { estimateTokens, type ModelSpec, type Turn } from "../_shared/ai/types.ts";
 
 Deno.env.set("MIMO_ENABLE_MOCK_PROVIDER", "true");
 
@@ -122,4 +122,14 @@ Deno.test("history: consecutive turns from the same side are merged, tool result
   ]);
   assertEquals(merged.length, 3);
   assertEquals(merged[2].parts.map((p) => p.type), ["tool_result", "text"]);
+});
+
+Deno.test("size estimate: text by characters, files by a fixed or byte-based allowance, never raw base64 length", () => {
+  const pdf = "A".repeat(4_000_000); // 3 MB of PDF as base64
+  const n = estimateTokens({
+    system: "s".repeat(300),
+    turns: [{ role: "user", parts: [{ type: "text", text: "t".repeat(3000) }, { type: "image", mimeType: "image/png", data: "B".repeat(8_000_000) }, { type: "document", mimeType: "application/pdf", name: "a.pdf", data: pdf }] }],
+  });
+  // 3300 chars / 3 + 1600 per image + 3 000 000 bytes / 8
+  assertEquals(n, 1100 + 1 + 1600 + 375_000);
 });

@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { emptyUsage, ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type StopReason, type Turn } from "../types.ts";
+import { emptyUsage, ProviderError, type GenerateRequest, type ModelSpec, type Provider, type ProviderEvent, type StopReason, type Turn, type Usage } from "../types.ts";
 
 /** Claude, through the official Anthropic SDK. Key: ANTHROPIC_API_KEY (a Supabase function secret). */
 export function anthropicProvider(): Provider {
@@ -20,6 +20,9 @@ export function anthropicProvider(): Provider {
         ...(fallbacks ? ["server-side-fallback-2026-07-01" as const] : []),
         ...(replaysThinking ? ["thinking-binding-controls-2026-08-01" as const] : []),
       ];
+      // What Anthropic has reported so far: input at message_start, output growing with each message_delta.
+      // Kept so a stopped or broken answer is still recorded with real numbers (Anthropic bills those tokens).
+      let seen: Usage | undefined;
       try {
         const stream = client.beta.messages.stream(
           {
@@ -41,7 +44,11 @@ export function anthropicProvider(): Provider {
           { signal: req.signal },
         );
         for await (const ev of stream) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") yield { type: "text", text: ev.delta.text };
+          if (ev.type === "message_start") {
+            const u = ev.message.usage;
+            seen = { inputTokens: u.input_tokens ?? 0, outputTokens: u.output_tokens ?? 0, cacheReadTokens: u.cache_read_input_tokens ?? 0, cacheWriteTokens: u.cache_creation_input_tokens ?? 0 };
+          } else if (ev.type === "message_delta" && seen) seen = { ...seen, outputTokens: ev.usage.output_tokens ?? seen.outputTokens };
+          else if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") yield { type: "text", text: ev.delta.text };
         }
         const msg = await stream.finalMessage();
         const u = msg.usage;
@@ -64,8 +71,22 @@ export function anthropicProvider(): Provider {
           },
         };
       } catch (e) {
-        throw classify(e);
+        const err = classify(e);
+        if (seen && !err.usage) err.usage = seen;
+        throw err;
       }
+    },
+    async countTokens(model: ModelSpec, req: GenerateRequest): Promise<number> {
+      client ??= new Anthropic({ apiKey: key, maxRetries: 1 });
+      const r = await client.beta.messages.countTokens({
+        model: model.api_model,
+        system: req.system,
+        messages: req.turns.map(toParam),
+        ...(req.tools?.length
+          ? { tools: req.tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.inputSchema as Anthropic.Beta.BetaTool.InputSchema })) }
+          : {}),
+      });
+      return r.input_tokens;
     },
   };
 }
