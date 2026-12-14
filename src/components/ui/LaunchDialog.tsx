@@ -9,7 +9,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { authConfigured } from "@/lib/supabase";
 
-export type LaunchKind = "start" | "signin" | "social" | "plus" | "pro";
+export type LaunchKind = "start" | "signin" | "social" | "plus" | "pro" | "business";
 
 const copy: Record<LaunchKind, { title: string; body: string; who: CrewId; face: Mood }> = {
   start: {
@@ -34,6 +34,12 @@ const copy: Record<LaunchKind, { title: string; body: string; who: CrewId; face:
     title: "MIMO Pro isn't on sale yet",
     body: "You're on MIMO Free, which already includes everything you need to get going. We'll let you know as soon as Pro opens.",
     who: "pebble",
+    face: "happy",
+  },
+  business: {
+    title: "MIMO Business isn't on sale yet",
+    body: "We're building MIMO Business with the first teams that want it. Email us and we'll talk about what your organisation needs.",
+    who: "boot",
     face: "happy",
   },
   social: {

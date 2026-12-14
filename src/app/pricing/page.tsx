@@ -9,11 +9,13 @@ import { LaunchButton } from "@/components/site/LaunchButton";
 import { PageHero, PageTransition } from "@/components/site/Page";
 import type { CreatureId } from "@/components/mascot/creatures";
 import { Blob } from "@/components/site/Shapes";
+import { BusinessPlan } from "@/components/site/BusinessPlan";
 import { PLANS, type PlanInfo } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Pricing",
-  description: "MIMO Free gives everyone a complete AI experience. MIMO Plus and MIMO Pro add more capacity for people who need it.",
+  description:
+    "MIMO Free gives everyone a complete AI experience. MIMO Plus and MIMO Pro add more capacity for people who need it. MIMO Business brings MIMO to teams and organisations.",
 };
 
 type Style = {
@@ -70,6 +72,16 @@ const faq: QA[] = [
     ),
   },
   {
+    q: "What does MIMO Business cost?",
+    a: (
+      <p>
+        MIMO Business has custom pricing, based on your organisation and team size. It&apos;s still in development, so
+        there&apos;s nothing to buy yet. If your team is interested, <a href="#business">get in touch</a> and tell us what
+        you&apos;d like MIMO to help with.
+      </p>
+    ),
+  },
+  {
     q: "Can I buy a plan today?",
     a: (
       <p>
@@ -122,8 +134,15 @@ export default function Pricing() {
             Prices in euros. MIMO hasn&apos;t launched yet, so nothing can be bought today, and plans and prices may change
             before launch. Fair-use limits apply on every plan.
           </p>
+          <p className="mt-3 text-center">
+            <a href="#business" className="font-display text-[0.9375rem] font-semibold text-purple-deep underline decoration-2 underline-offset-4">
+              Running a team or a business? See MIMO Business
+            </a>
+          </p>
         </Reveal>
       </section>
+
+      <BusinessPlan />
 
       {/* The principle */}
       <section className="px-[max(5vw,16px)] pb-20 sm:pb-28">

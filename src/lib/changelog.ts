@@ -9,6 +9,15 @@ export type Release = { date: string; iso: string; title: string; summary: strin
 
 const ALL: Release[] = [
   {
+    date: "14 December 2026",
+    iso: "2026-12-14",
+    title: "MIMO Business, in development",
+    summary: "The pricing page now shows what we're building for teams and organisations.",
+    changes: [
+      { tag: "new", text: "MIMO Business on the pricing page: team workspaces, shared billing, business agents and more. It's in development, with custom pricing, and you can tell us what your team needs." },
+    ],
+  },
+  {
     date: "13 December 2026",
     iso: "2026-12-13",
     title: "MIMO Chat, in private testing",
