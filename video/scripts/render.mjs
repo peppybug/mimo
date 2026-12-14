@@ -4,7 +4,7 @@
 //   node video/scripts/render.mjs --format 16x9        # 16:9 version
 //   node video/scripts/render.mjs --format 16x9 --vo   # 16:9 with the voice-over (29.5 s cut)
 //   node video/scripts/render.mjs --stills 0,2.5,9.6   # preview PNGs only
-//   node video/scripts/render.mjs --spot labs --format 16x9   # a newer spot from spots/ (luxury, labs)
+//   node video/scripts/render.mjs --spot labs --format 16x9   # a newer spot from spots/ (luxury, labs, launch, slop)
 //   node video/scripts/render.mjs --audio-only         # just rebuild the soundtrack
 //
 // Every frame is drawn by window.renderFrame(t) in ad.html, so the output is deterministic.

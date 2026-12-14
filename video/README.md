@@ -5,8 +5,13 @@
 | **Meet your new favorite AI** (launch) | 23.5 s | `mimo-ad-9x16.mp4`, `mimo-ad-16x9.mp4`, `mimo-ad-16x9-vo.mp4` |
 | **Intelligence shouldn't be a luxury** (pricing principle) | 20.5 s | `mimo-luxury-9x16.mp4`, `mimo-luxury-16x9.mp4` |
 | **MIMO Labs: For the curious** | 19.5 s | `mimo-labs-9x16.mp4`, `mimo-labs-16x9.mp4` |
+| **Almost here** (launch hype) | 20 s | `mimo-launch-9x16.mp4`, `mimo-launch-16x9.mp4` |
+| **Not slop** (for AI sceptics) | 21.5 s | `mimo-slop-9x16.mp4`, `mimo-slop-16x9.mp4` |
 
-The two newer spots live in `spots/` and are rendered through `spot.html` with the shared toolkit `kit.js`
+The two newest spots show no web address: they end on the wordmark and a "Coming soon" chip, so they stay right when the
+site moves to its own domain.
+
+The newer spots live in `spots/` and are rendered through `spot.html` with the shared toolkit `kit.js`
 (easing, the real creatures, masked type). Each spot file holds its own timeline, sound cues, layouts for both formats
 and its `render(t)`. Render one with `--spot`:
 
