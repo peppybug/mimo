@@ -124,6 +124,32 @@ const sections: Section[] = [
     ),
   },
   {
+    id: "impact",
+    title: "MIMO Impact applications",
+    body: (
+      <>
+        <p>If you apply to MIMO for Good or MIMO Grants, we process:</p>
+        <ul>
+          <li>your answers on the application form, including your name, your country and, for organisations, the organisation&apos;s details;</li>
+          <li>the email address on your MIMO account, as the contact address for the application;</li>
+          <li>messages between you and MIMO about the application, the application&apos;s status and its review history.</li>
+        </ul>
+        <p>
+          We use this only to review your application, contact you about it and, if it&apos;s approved, arrange the
+          support (legal basis: taking steps at your request, Article 6(1)(b) GDPR, and our legitimate interest in running
+          the programmes fairly, Article 6(1)(f)). Applications are read by people on the MIMO team who have been given
+          reviewer access; nothing is decided automatically. Reviewers&apos; internal notes about an application aren&apos;t
+          shown to the applicant. Application data is never used for advertising, never sold and never used to train AI
+          models. It&apos;s stored with our database provider, like your account.
+        </p>
+        <p>
+          Please don&apos;t include sensitive information, such as health details, or personal details about children,
+          in an application. More detail is in the <Link href="/impact/guidelines/#data">MIMO Impact guidelines</Link>.
+        </p>
+      </>
+    ),
+  },
+  {
     id: "sharing",
     title: "Who we share data with",
     body: (
@@ -188,6 +214,7 @@ const sections: Section[] = [
         <li>Emails and support conversations: until your request is resolved, then up to 12 months, unless we need them longer to deal with a legal claim.</li>
         <li>Your account and profile: for as long as you keep your account. When you delete it, they&apos;re removed immediately.</li>
         <li>Your conversations and attached files: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately. Usage records (when an answer was written, which model wrote it, how many tokens it used and what it cost, never what was said) stay linked to your account until you delete the account. Deleting your account removes your conversations, files and usage records. What stays is an anonymous line per AI request (when it happened, what it cost and whether it worked), with no link to you and no content, so that spending limits stay accurate. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
+        <li>MIMO Impact applications: open applications until there&apos;s a decision. Applications that aren&apos;t selected are deleted automatically 12 months after the decision, approved ones 24 months after it. You can withdraw an application at any time, which deletes it immediately, and deleting your account deletes your applications.</li>
         <li>After deletion: our providers&apos; security logs and encrypted backups can still contain your data for a limited time (normally up to 90 days) until they&apos;re overwritten. Emails you sent us follow the support rule above.</li>
         <li>Hosting logs: kept by GitHub for the period set out in its own privacy statement.</li>
         <li>Your cookie choice: on your device for 12 months, or until you clear your browser storage.</li>

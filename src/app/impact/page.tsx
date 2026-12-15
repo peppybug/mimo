@@ -6,6 +6,7 @@ import { Parallax, Reveal, Stagger, StaggerItem } from "@/components/motion/Reve
 import { Peek } from "@/components/site/Family";
 import { PageTransition } from "@/components/site/Page";
 import { Blob, Squiggle } from "@/components/site/Shapes";
+import { ApplyBox, ProgrammeChip } from "@/components/impact/ProgrammeState";
 import { ButtonLink } from "@/components/ui/Button";
 import { mailto } from "@/lib/site";
 
@@ -16,8 +17,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * MIMO Impact is new and neither programme is open. The page must never read as if it were: no application forms, no
- * amounts, no partners or recipients, no foundation. Previews are labelled, and every example is hypothetical.
+ * MIMO Impact is new. Whether a programme takes applications is a database switch (closed by default), read by
+ * ProgrammeChip and ApplyBox; until it's open the page must never read as if it were. No amounts, no partners or
+ * recipients, no foundation. Previews are labelled, and every example is hypothetical.
  */
 
 const forGoodWho = [
@@ -81,17 +83,6 @@ const examples: { title: string; text: string; programme: "MIMO for Good" | "MIM
 ];
 
 const CREW: CreatureId[] = ["bean", "nib", "puddle", "boot", "mimo", "lemon", "scoop", "drip", "tofu"];
-
-function Status({ children, dark = false }: { children: React.ReactNode; dark?: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-[14px] px-3 py-1 font-display text-[0.6875rem] leading-snug font-bold tracking-wide uppercase sm:rounded-full sm:whitespace-nowrap ${dark ? "bg-lime text-ink" : "bg-ink text-white"}`}
-    >
-      <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${dark ? "bg-ink" : "bg-lime"} animate-pulse`} />
-      {children}
-    </span>
-  );
-}
 
 export default function Impact() {
   return (
@@ -187,7 +178,7 @@ export default function Impact() {
             <div>
               <Reveal className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-[0.875rem] font-semibold text-ink-3">Programme 01</span>
-                <Status>Programme development in progress</Status>
+                <ProgrammeChip programme="for_good" closed="Programme development in progress" />
               </Reveal>
               <Reveal delay={0.05}>
                 <h2 className="mt-5 text-[clamp(2rem,4.4vw,3.25rem)] leading-[1.05] font-extrabold">MIMO for Good</h2>
@@ -212,12 +203,8 @@ export default function Impact() {
                   {forGoodHelp.join(", ")} and the many other jobs that keep a small organisation going.
                 </p>
               </Reveal>
-              <Reveal delay={0.18} className="mt-8 rounded-[24px] bg-white p-5">
-                <p className="font-display text-[0.9375rem] font-bold">How to apply</p>
-                <p className="mt-1 text-ink-2">
-                  Not yet. We&apos;ll publish how to apply, and how organisations are selected, when the programme is ready.
-                  We aren&apos;t taking applications before then.
-                </p>
+              <Reveal delay={0.18} className="mt-8">
+                <ApplyBox programme="for_good" />
               </Reveal>
             </div>
 
@@ -252,7 +239,7 @@ export default function Impact() {
           <div className="relative">
             <Reveal className="flex flex-wrap items-center gap-3">
               <span className="font-mono text-[0.875rem] font-semibold text-white/60">Programme 02</span>
-              <Status dark>Coming soon</Status>
+              <ProgrammeChip programme="grants" closed="Coming soon" dark />
             </Reveal>
             <div className="mt-5 grid gap-8 lg:grid-cols-[1fr_1fr] lg:gap-14">
               <Reveal delay={0.05}>
@@ -263,8 +250,8 @@ export default function Impact() {
               </Reveal>
               <Reveal delay={0.1} className="text-white/75 lg:pt-3">
                 <p>
-                  We&apos;ll start small, with a handful of projects at a time. Amounts, criteria and timing will be shared when
-                  the programme opens, and no grant is ever guaranteed.
+                  We&apos;ll start small, with a handful of projects at a time. Amounts and timing will be shared when the
+                  programme opens, and no grant is ever guaranteed.
                 </p>
               </Reveal>
             </div>
@@ -278,6 +265,9 @@ export default function Impact() {
                 </StaggerItem>
               ))}
             </Stagger>
+            <Reveal className="mt-12 max-w-[40rem]">
+              <ApplyBox programme="grants" dark />
+            </Reveal>
           </div>
         </div>
       </section>

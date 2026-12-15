@@ -4,7 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSelectedLayoutSegment } from "next/navigation";
 import { motion } from "motion/react";
-import { LayoutGrid, LogOut, MessagesSquare, RotateCw, ShieldCheck, SlidersHorizontal, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { ClipboardCheck, HeartHandshake, LayoutGrid, LogOut, MessagesSquare, RotateCw, ShieldCheck, SlidersHorizontal, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { nameFor, useAuth } from "@/components/auth/AuthProvider";
 import { Alert, NotConfigured } from "@/components/auth/ui";
 import { Creature } from "@/components/mascot/Creature";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { authCode } from "@/lib/auth/errors";
 import { PLANS } from "@/lib/plans";
 import { supabase } from "@/lib/supabase";
+import { useImpactLinks } from "./ImpactLinks";
 import { Tag, useAvatar, usePrefs } from "./ui";
 
 type Item = { segment: string | null; href: string; label: string; short: string; icon: LucideIcon };
@@ -91,6 +92,11 @@ function Sidebar() {
   const avatar = useAvatar();
   const [prefs] = usePrefs();
   const plan = PLANS[profile?.plan ?? "free"];
+  const impact = useImpactLinks();
+  const extra: Item[] = [
+    ...(impact.applications ? [{ segment: "applications", href: "/account/applications/", label: "My applications", short: "Apply", icon: HeartHandshake }] : []),
+    ...(impact.reviewer ? [{ segment: "reviews", href: "/account/reviews/", label: "Reviews", short: "Reviews", icon: ClipboardCheck }] : []),
+  ];
 
   return (
     <aside className="hidden lg:block">
@@ -109,10 +115,11 @@ function Sidebar() {
 
         <nav aria-label="Account" className="mt-8">
           <ul className="space-y-1">
-            {NAV.map((it) => {
+            {[...NAV, ...extra].map((it, i) => {
               const active = seg === it.segment;
               return (
-                <li key={it.href}>
+                <li key={it.href} className={i === NAV.length ? "mt-5 border-t-2 border-line pt-5" : undefined}>
+                  {i === NAV.length && <p className="mb-2 px-4 font-display text-[0.75rem] font-bold tracking-[0.08em] text-ink-3 uppercase">MIMO Impact</p>}
                   <Link
                     href={it.href}
                     aria-current={active ? "page" : undefined}

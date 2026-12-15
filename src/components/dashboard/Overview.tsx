@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowRight, ArrowUpRight, Check, Circle, FlaskConical, MessageCircle, Sparkles, UserRound, type LucideIcon } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Circle, ClipboardCheck, FlaskConical, HeartHandshake, MessageCircle, Sparkles, UserRound, type LucideIcon } from "lucide-react";
 import { nameFor, useAuth } from "@/components/auth/AuthProvider";
 import { Alert } from "@/components/auth/ui";
 import { Creature, type Mood } from "@/components/mascot/Creature";
 import { CREATURES, PROFILES, type CreatureId, type CrewId } from "@/components/mascot/creatures";
 import { PLANS } from "@/lib/plans";
 import { RecentChats, UsagePanel, useChatData } from "./ChatData";
+import { useImpactLinks } from "./ImpactLinks";
 import { Block, Tag, fmtDate, useAvatar, usePrefs } from "./ui";
 
 /* The extended family isn't a set of personalities, but they still say hello. */
@@ -42,6 +43,7 @@ export function Overview() {
   const chat = useChatData();
   const [prefs] = usePrefs();
   const [boops, setBoops] = useState(0);
+  const impact = useImpactLinks();
   if (!user) return null;
 
   const name = nameFor(user, profile);
@@ -187,6 +189,16 @@ export function Overview() {
           <UsagePanel data={chat} />
         </Block>
       </div>
+
+      {/* MIMO Impact: only for people who applied, and reviewers */}
+      {(impact.applications || impact.reviewer) && (
+        <Block title="MIMO Impact">
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {impact.applications && <Action href="/account/applications/" icon={HeartHandshake} title="My applications" note="Status and messages" tone="lav" who="bean" />}
+            {impact.reviewer && <Action href="/account/reviews/" icon={ClipboardCheck} title="Reviews" note="For Impact reviewers" tone="line" who="moon" />}
+          </ul>
+        </Block>
+      )}
 
       {/* What's included */}
       <Block

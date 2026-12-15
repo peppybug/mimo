@@ -11,6 +11,18 @@ const ALL: Release[] = [
   {
     date: "15 December 2026",
     iso: "2026-12-15",
+    title: "MIMO Impact: the application system",
+    summary: "The way to apply to MIMO for Good and MIMO Grants is built. Applications open when each programme is ready.",
+    changes: [
+      { tag: "new", text: "Application forms for MIMO for Good and MIMO Grants, in short steps with a check-your-answers step before you submit. Each application gets a reference number." },
+      { tag: "new", text: "My applications, in your account: follow your application's status, answer our questions, or withdraw it, which deletes it." },
+      { tag: "new", text: "Published guidelines: who can apply, how applications are reviewed and chosen, and how application data is used and kept." },
+      { tag: "improved", text: "The Privacy Policy now covers MIMO Impact applications." },
+    ],
+  },
+  {
+    date: "15 December 2026",
+    iso: "2026-12-15",
     title: "Introducing MIMO Impact",
     summary: "A new initiative to give back through technology, starting with two small programmes. Neither is open yet.",
     changes: [
