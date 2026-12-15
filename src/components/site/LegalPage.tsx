@@ -15,12 +15,15 @@ export function LegalPage({
   intro,
   sections,
   who = "pebble",
+  updated = SITE.legalUpdated,
 }: {
   eyebrow: string;
   title: string;
   intro: ReactNode;
   sections: Section[];
   who?: CreatureId;
+  /** When this document last changed; defaults to the shared date in SITE. */
+  updated?: string;
 }) {
   const toc = (
     <ol className="space-y-0.5 text-[0.9375rem]">
@@ -39,7 +42,7 @@ export function LegalPage({
     <PageTransition>
       <PageHero eyebrow={eyebrow} title={title} who={who} mood="hi">
         {intro}
-        <p className="mt-4 text-[0.9375rem] text-ink-3">Last updated {SITE.legalUpdated}</p>
+        <p className="mt-4 text-[0.9375rem] text-ink-3">Last updated {updated}</p>
       </PageHero>
 
       <div className="px-[max(5vw,16px)] pb-28">

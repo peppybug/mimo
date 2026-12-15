@@ -36,7 +36,7 @@ const sections: Section[] = [
     body: (
       <ul>
         <li>You can create a free MIMO account. We keep only what an account needs: your email, a hashed password and the name and avatar you choose.</li>
-        <li>MIMO Chat is in private testing. If you use it, we store your conversations and the files you attach so you can come back to them, and we send them to the AI provider that writes the answer. You can delete any conversation, or everything, at any time. There&apos;s no newsletter.</li>
+        <li>MIMO Chat is in private testing. If you use it, we store your conversations and the files you attach so you can come back to them, and we send them to the AI provider that writes the answer. You can delete any conversation at any time, or delete your account to remove everything. There&apos;s no newsletter.</li>
         <li>We don&apos;t use analytics, advertising or tracking cookies, and we don&apos;t sell personal data.</li>
         <li>Our hosting provider records technical data such as IP addresses to keep the site running and secure.</li>
         <li>If you email us, we use your message only to reply and help you.</li>
@@ -187,7 +187,7 @@ const sections: Section[] = [
       <ul>
         <li>Emails and support conversations: until your request is resolved, then up to 12 months, unless we need them longer to deal with a legal claim.</li>
         <li>Your account and profile: for as long as you keep your account. When you delete it, they&apos;re removed immediately.</li>
-        <li>Your conversations, attached files and usage records: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately; deleting your account removes all of them. What stays is an anonymous line per AI request (when it happened, what it cost and whether it worked), with no link to you and no content, so that spending limits stay accurate. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
+        <li>Your conversations and attached files: until you delete the conversation or your account. Deleting a conversation removes its messages and files immediately. Usage records (when an answer was written, which model wrote it, how many tokens it used and what it cost, never what was said) stay linked to your account until you delete the account. Deleting your account removes your conversations, files and usage records. What stays is an anonymous line per AI request (when it happened, what it cost and whether it worked), with no link to you and no content, so that spending limits stay accurate. AI providers may keep the requests they receive for a limited period under their own terms, for example to detect abuse.</li>
         <li>After deletion: our providers&apos; security logs and encrypted backups can still contain your data for a limited time (normally up to 90 days) until they&apos;re overwritten. Emails you sent us follow the support rule above.</li>
         <li>Hosting logs: kept by GitHub for the period set out in its own privacy statement.</li>
         <li>Your cookie choice: on your device for 12 months, or until you clear your browser storage.</li>
@@ -255,6 +255,7 @@ export default function Privacy() {
       eyebrow="Privacy"
       title="Privacy Policy"
       who="tofu"
+      updated="15 December 2026"
       intro={<p>Plain language, no surprises. Here&apos;s what happens to your data when you use MIMO.</p>}
       sections={sections}
     />

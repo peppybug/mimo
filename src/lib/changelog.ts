@@ -9,6 +9,16 @@ export type Release = { date: string; iso: string; title: string; summary: strin
 
 const ALL: Release[] = [
   {
+    date: "15 December 2026",
+    iso: "2026-12-15",
+    title: "A bigger, clearer FAQ",
+    summary: "New answers about the AI models behind MIMO, what we're aiming for, sensitive topics and your privacy.",
+    changes: [
+      { tag: "improved", text: "The FAQ is grouped into topics, with labels that show what's in testing, in development or a long-term goal." },
+      { tag: "fixed", text: "The Privacy Policy now says exactly what deleting a conversation removes: its messages and files. Its usage records, which never contain what was said, stay until you delete your account." },
+    ],
+  },
+  {
     date: "14 December 2026",
     iso: "2026-12-14",
     title: "MIMO Business, in development",
