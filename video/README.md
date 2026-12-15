@@ -8,6 +8,7 @@
 | **Almost here** (launch hype) | 20 s | `mimo-launch-9x16.mp4`, `mimo-launch-16x9.mp4` |
 | **Not slop** (for AI sceptics) | 21.5 s | `mimo-slop-9x16.mp4`, `mimo-slop-16x9.mp4` |
 | **Every screen** (laptop, phone, foldable, tablet) | 24.5 s | `mimo-devices-9x16.mp4`, `mimo-devices-16x9.mp4` |
+| **MIMO Agents** (coming soon teaser) | 30.5 s | `mimo-agents-9x16.mp4`, `mimo-agents-16x9.mp4` |
 
 The two newest spots show no web address: they end on the wordmark and a "Coming soon" chip, so they stay right when the
 site moves to its own domain.
