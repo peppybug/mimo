@@ -95,7 +95,7 @@ export default function Impact() {
               MIMO Impact
             </span>
             <span className="inline-flex rounded-full border-2 border-line px-3 py-1 font-display text-[0.6875rem] font-bold tracking-wide text-ink-2 uppercase">
-              New initiative · Now accepting applications
+              New initiative · MIMO for Good is open
             </span>
           </Reveal>
           <Reveal delay={0.06}>
@@ -281,7 +281,7 @@ export default function Impact() {
               Ideas and organisations we&apos;d love to support
             </h2>
             <p className="mt-4 max-w-[40rem] text-lg text-ink-2">
-              These are examples, not real recipients. Nobody has received support yet: the programmes have only just opened.
+              These are examples, not real recipients. Nobody has received support yet: MIMO for Good has only just opened, and MIMO Grants opens later.
             </p>
           </Reveal>
           <Stagger className="mt-20 grid gap-x-5 gap-y-20 sm:grid-cols-2 lg:grid-cols-3" gap={0.07}>

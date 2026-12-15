@@ -11,10 +11,11 @@ const ALL: Release[] = [
   {
     date: "15 December 2026",
     iso: "2026-12-15",
-    title: "MIMO Impact is open for applications",
-    summary: "You can now apply to MIMO for Good and MIMO Grants.",
+    title: "MIMO for Good is open for applications",
+    summary: "Organisations can now apply to MIMO for Good. MIMO Grants opens later.",
     changes: [
-      { tag: "new", text: "MIMO for Good and MIMO Grants are accepting applications. Every application is read by a person, and applying doesn't guarantee support. Who can apply, and how we choose, is in the MIMO Impact guidelines." },
+      { tag: "new", text: "MIMO for Good is accepting applications. Every application is read by a person, and applying doesn't guarantee support. Who can apply, and how we choose, is in the MIMO Impact guidelines." },
+      { tag: "improved", text: "MIMO Grants isn't open yet. Its application form is ready and will open later; we'll announce it here." },
     ],
   },
   {
