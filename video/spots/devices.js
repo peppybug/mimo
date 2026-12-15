@@ -1,12 +1,13 @@
-/* "Every screen." A 22 s spot: one MIMO chat that follows you from device to device. No URL; it ends on "Coming soon".
+/* "Every screen." A 24.5 s spot: one MIMO chat that follows you from device to device. No URL; it ends on "Coming soon".
  *
- *  0.0–3.75  On lavender, a laptop: "At your desk." A weekend in Lisbon gets planned.
- *  3.75–7.5  On lime, a phone: "On the go." The same chat, carrying on.
- *  7.5–12.0  On white, a foldable: "Fold it." It swings open: "Unfold it." The answer gets room to breathe.
- * 12.0–16.0  On blush, a tablet: "On the couch." The plan becomes a checklist that ticks itself off.
- * 16.0–18.5  On ink, all four together: "One MIMO. Every screen."
- * 18.5–22.0  Lockup: Mimo, the wordmark, "Same chat, every screen.", "Coming soon" and the family.
+ *  0.0–3.75   On lavender, a laptop: "At your desk." A weekend in Lisbon gets planned.
+ *  3.75–7.5   On lime, a phone: "On the go." The same chat, carrying on.
+ *  7.5–12.5   On white, a foldable: "Fold it." It swings open: "Unfold it." The answer gets room to breathe.
+ * 12.5–17.0   The open foldable grows into a tablet, on blush: "On the couch." The plan becomes a checklist.
+ * 17.0–19.0   On ink, all four together: "One MIMO. Every screen."
+ * 19.0–24.5   Lockup, held for a good few seconds: Mimo, the wordmark, "Same chat, every screen.", "Coming soon".
  *
+ * Every hand-off takes the same TR seconds: the old device eases up and away while the next glides in from below.
  * The devices are drawn here (no product photos, no brand marks). MIMO runs in the browser, so the laptop shows a
  * browser window. Music markers (dive, irisEnd, chatOut, freeOut, mergeEnd, finalHop) are read by audio.py. */
 (function () {
@@ -16,15 +17,16 @@
 
   /* ---------------- timeline (120 BPM) ---------------- */
   const T = {
-    end: 22.0,
+    end: 24.5,
     lapIn: 0.0, cap1: 0.5, m1: 1.0, ty1: 1.5, m2: 2.0, s1Out: 3.75,
-    cap2: 4.25, m3: 4.75, ty2: 5.25, m4: 5.75, s2Out: 7.5,
-    cap3: 8.0, m5: 8.5, unfold: 9.0, opened: 9.75, ty3: 10.25, m6: 10.75, s3Out: 12.0,
-    cap4: 12.5, m7: 13.0, ty4: 13.4, m8: 13.9, tick0: 14.5, s4Out: 16.0,
-    one: 16.5, every: 17.0, s5Out: 18.0,
-    word: 19.0, tagline: 19.4, chip: 19.9, fam: 20.1, finalHop: 20.5, wink: 21.25,
+    cap2: 4.5, m3: 5.0, ty2: 5.5, m4: 6.0, s2Out: 7.5,
+    cap3: 8.25, m5: 8.75, unfold: 9.25, opened: 10.0, ty3: 10.5, m6: 11.0, s3Out: 12.5,
+    cap4: 13.5, m7: 14.0, ty4: 14.4, m8: 14.9, tick0: 15.5, s4Out: 17.0,
+    one: 17.5, every: 18.0, s5Out: 19.0,
+    word: 20.0, tagline: 20.5, chip: 21.25, fam: 21.5, finalHop: 22.25, wink: 23.25,
   };
-  Object.assign(T, { dive: 8.0, irisEnd: 8.0, chatOut: 12.0, freeOut: 16.0, mergeEnd: 18.5 });
+  Object.assign(T, { dive: 8.0, irisEnd: 8.0, chatOut: 12.5, freeOut: 17.0, mergeEnd: 19.5 });
+  const TR = 0.8; // every hand-off between devices takes the same, unhurried time
 
   const CUES = [];
   const cue = (t, sfx, o = {}) => CUES.push({ t: +t.toFixed(4), sfx, ...o });
@@ -33,7 +35,9 @@
   [T.m1, T.m3, T.m5, T.m7].forEach((t) => cue(t, "send", { gain: 0.8 }));
   [T.ty1, T.ty2, T.ty3, T.ty4].forEach((t) => cue(t, "blip", { gain: 0.35, note: 7 }));
   [T.m2, T.m4, T.m6, T.m8].forEach((t, i) => cue(t, "pop", { note: [7, 9, 12, 14][i] }));
-  [T.s1Out, T.s2Out, T.s3Out].forEach((t) => { cue(t, "whoosh", { dur: 0.4, dir: "up" }); cue(t + 0.5, "boing", { note: 5, gain: 0.5 }); });
+  [T.s1Out, T.s2Out].forEach((t) => { cue(t, "whoosh", { dur: 0.7, dir: "up" }); cue(t + 0.85, "boing", { note: 5, gain: 0.45 }); });
+  cue(T.s3Out, "swish", { dur: 0.8 });
+  cue(T.s3Out + 0.85, "boing", { note: 7, gain: 0.45 });
   cue(T.unfold, "swish", { dur: 0.6 });
   cue(T.opened, "thump", { gain: 0.8 });
   cue(T.opened + 0.02, "impact", { gain: 0.5 });
@@ -225,14 +229,14 @@
         lap: { cx: 540, cy: 1060, s: 0.74 }, ph: { cx: 540, cy: 1050, s: 1.18 }, fd: { cx: 540, cy: 1050, s: 1.16 }, tb: { cx: 540, cy: 1070, s: 0.98 },
         mimo: { size: 230 },
         grid: { lap: [540, 820, 0.62], fd: [300, 1380, 0.42], ph: [800, 1380, 0.44], tb: [540, 1380, 0.34] },
-        lock: { mimoY: 760, size: 330, wordY: 800, fs: 170, tagY: 1080, tagFs: 54, chipY: 1220, chipFs: 40, rowY: 1640, rowSize: 88, rowDx: 78 },
+        lock: { mimoY: 760, size: 330, wordY: 800, fs: 170, tagY: 1075, tagFs: 66, chipY: 1240, chipFs: 40, rowY: 1640, rowSize: 88, rowDx: 78 },
       }
     : {
         cap: { y: 54, fs: 100 }, every: { y: 120, fs: 130 },
         lap: { cx: 900, cy: 620, s: 0.85 }, ph: { cx: 900, cy: 625, s: 0.86 }, fd: { cx: 900, cy: 625, s: 0.86 }, tb: { cx: 900, cy: 630, s: 0.9 },
         mimo: { size: 250 },
         grid: { lap: [390, 680, 0.42], fd: [905, 690, 0.4], ph: [1290, 690, 0.4], tb: [1640, 690, 0.36] },
-        lock: { mimoY: 380, size: 300, wordY: 400, fs: 180, tagY: 640, tagFs: 50, chipY: 760, chipFs: 36, rowY: 1010, rowSize: 92, rowDx: 110 },
+        lock: { mimoY: 380, size: 300, wordY: 400, fs: 180, tagY: 630, tagFs: 62, chipY: 770, chipFs: 36, rowY: 1010, rowSize: 92, rowDx: 110 },
       };
   if (V) L.grid = { lap: [540, 800, 0.66], tb: [270, 1390, 0.42], fd: [600, 1440, 0.4], ph: [910, 1440, 0.4] };
   const cap = (words) => Words(sCap, [words], { x: 0, y: L.cap.y, fs: L.cap.fs, align: "center", width: W });
@@ -304,11 +308,11 @@
   const place = (d, cx, cy, s, ox = d.w / 2, oy = d.h / 2, rot = 0) => {
     d.el.style.transform = `translate(${(cx - ox * s).toFixed(2)}px,${(cy - oy * s).toFixed(2)}px) rotate(${rot}deg) scale(${s.toFixed(4)})`;
   };
-  // A device rises in from below with a spring, and leaves upward.
-  const inOut = (t, tin, tout) => {
-    const a = E.outBack(prog(t, tin, tin + 0.6), 1.4), b = tout != null ? E.inCubic(prog(t, tout, tout + 0.4)) : 0;
-    return { dy: (1 - a) * H * 0.9 - b * H * 1.0, on: t >= tin && b < 1, rot: (1 - a) * 6 - b * 4 };
-  };
+  // Hand-offs: the old device eases up and away while the next one glides in from below, both over TR seconds.
+  const enter = (t, tin) => E.outQuint(prog(t, tin + 0.3, tin + 0.3 + TR));
+  const exit = (t, tout) => E.inOutCubic(prog(t, tout, tout + TR * 0.85));
+  // From the unfolded foldable to the tablet: one grows into the other, in place.
+  const morph = (t) => E.inOutCubic(prog(t, T.s3Out, T.s3Out + TR + 0.1));
   const SC = [[lap, L.lap, T.lapIn, T.s1Out], [ph, L.ph, T.s1Out, T.s2Out], [fd, L.fd, T.s2Out, T.s3Out], [tb, L.tb, T.s3Out, T.s4Out]];
   const GK = ["lap", "ph", "fd", "tb"];
 
@@ -319,11 +323,11 @@
   };
 
   function render(t) {
-    wipe(bgLime, t, T.s1Out, T.s1Out + 0.4);
-    wipe(bgWhite, t, T.s2Out, T.s2Out + 0.4);
-    wipe(bgBlush, t, T.s3Out, T.s3Out + 0.4);
-    wipe(bgInk, t, T.s4Out, T.s4Out + 0.4);
-    wipe(bgWhite2, t, T.s5Out, T.s5Out + 0.4);
+    wipe(bgLime, t, T.s1Out, T.s1Out + TR * 0.85);
+    wipe(bgWhite, t, T.s2Out, T.s2Out + TR * 0.85);
+    wipe(bgBlush, t, T.s3Out + 0.1, T.s3Out + TR + 0.1);
+    wipe(bgInk, t, T.s4Out, T.s4Out + 0.6);
+    wipe(bgWhite2, t, T.s5Out, T.s5Out + 0.5);
     show(sDev, t < T.mergeEnd);
     show(sCap, t < T.mergeEnd);
     show(sLock, t >= T.s5Out);
@@ -336,22 +340,39 @@
     everySwash.set(E.inOutCubic(prog(t, T.every + 0.45, T.every + 0.8)) * (t < T.s5Out + 0.1 ? 1 : 0));
 
     /* devices, one scene each, then all four together */
-    const together = E.inOutCubic(prog(t, T.s4Out, T.s4Out + 0.75));
+    const together = E.inOutCubic(prog(t, T.s4Out, T.s4Out + 0.9));
     const leave = E.inBack(prog(t, T.s5Out, T.s5Out + 0.45), 1.4);
     SC.forEach(([d, p, tin, tout], j) => {
-      const io = inOut(t, tin, null);
-      const gone = t >= tout && t < T.s4Out ? E.inCubic(prog(t, tout, tout + 0.4)) : 0;
-      // after its own scene a device waits off screen, then flies into the line-up
       const g = L.grid[GK[j]];
-      let cx = p.cx, cy = p.cy + io.dy - gone * H, s = p.s, rot = io.rot - gone * 4;
+      let cx = p.cx, cy = p.cy, s = p.s, op = 1;
+      if (d !== tb) {
+        const a = enter(t, tin), b = d === fd ? 0 : t < T.s4Out ? exit(t, tout) : 0;
+        cy += (1 - a) * H * 0.75 - b * H * 0.8;
+        s *= lerp(0.92, 1, a) * lerp(1, 0.9, b);
+      }
+      const mo = morph(t);
+      const fdC = [L.fd.cx, L.fd.cy], tbC = [L.tb.cx, L.tb.cy];
+      if (d === fd && t >= T.s3Out && t < T.s4Out) {
+        cx = lerp(fdC[0], tbC[0], mo); cy = lerp(fdC[1], tbC[1], mo);
+        s = lerp(L.fd.s, (tb.w * L.tb.s) / 880, mo);
+        op = 1 - prog(mo, 0.5, 0.62);
+      }
+      if (d === tb && t < T.s4Out) {
+        cx = lerp(fdC[0], tbC[0], mo); cy = lerp(fdC[1], tbC[1], mo);
+        s = lerp((880 * L.fd.s) / tb.w, L.tb.s, mo);
+        op = prog(mo, 0.45, 0.57);
+      }
+      // after its own scene a device waits off screen, then flies into the line-up
       if (t >= T.s4Out) {
         const from = d === tb ? [p.cx, p.cy] : [g[0], H + d.h * g[2]];
-        cx = lerp(from[0], g[0], together); cy = lerp(from[1], g[1], together) + leave * H; s = lerp(d === tb ? p.s : g[2], g[2], together); rot = 0;
+        cx = lerp(from[0], g[0], together); cy = lerp(from[1], g[1], together) + leave * H; s = lerp(d === tb ? p.s : g[2], g[2], together); op = 1;
         cy += Math.sin((t - T.s4Out) * 2.2 + j) * 6 * together;
       }
-      const vis = t >= tin && (t < tout + 0.4 || t >= T.s4Out) && leave < 1;
+      const rot = 0;
+      const vis = t >= tin && op > 0 && (t < tout + TR + 0.1 || t >= T.s4Out) && leave < 1;
       show(d.el, vis);
       if (!vis) return;
+      d.el.style.opacity = op.toFixed(3);
       if (d === fd) {
         const u = t >= T.s4Out ? 1 : E.inOutCubic(prog(t, T.unfold, T.opened));
         const a = -180 * (1 - u);
@@ -377,18 +398,18 @@
     spots[2] = V ? [L.fd.cx + 330, 1870] : [1510, L.fd.cy + 450 * L.fd.s];
     const tr = [T.s1Out, T.s2Out, T.s3Out];
     let k = 0;
-    while (k < 3 && t >= tr[k] + 0.55) k++;
+    while (k < 3 && t >= tr[k] + 0.15 + TR) k++;
     let [mx, my] = spots[k];
     let st = { dy: 0, sx: 1, sy: 1, air: false };
     if (k < 3 && t >= tr[k]) {
-      const u = prog(t, tr[k] + 0.05, tr[k] + 0.55);
+      const u = prog(t, tr[k] + 0.15, tr[k] + 0.15 + TR);
       const [nx, ny] = spots[k + 1];
-      mx = lerp(mx, nx, E.inOutCubic(u)); my = lerp(my, ny, u) - 280 * 4 * u * (1 - u);
-      st = hop(t, tr[k] + 0.05, 0, 0);
-      if (u >= 1) { const j = wob(t, tr[k] + 0.55); st = { dy: 0, sx: 1 + 0.15 * j, sy: 1 - 0.2 * j, air: false }; }
-    } else if (k > 0) { const j = wob(t, tr[k - 1] + 0.55); st = { dy: 0, sx: 1 + 0.15 * j, sy: 1 - 0.2 * j, air: false }; }
+      mx = lerp(mx, nx, E.inOutCubic(u)); my = lerp(my, ny, E.inOutCubic(u)) - (V && k === 2 ? 50 : 240) * 4 * u * (1 - u);
+      st = hop(t, tr[k] + 0.15, 0, 0);
+      if (u >= 1) { const j = wob(t, tr[k] + 0.15 + TR); st = { dy: 0, sx: 1 + 0.15 * j, sy: 1 - 0.2 * j, air: false }; }
+    } else if (k > 0) { const j = wob(t, tr[k - 1] + 0.15 + TR); st = { dy: 0, sx: 1 + 0.15 * j, sy: 1 - 0.2 * j, air: false }; }
     // replies make Mimo bounce
-    st = merge(st, hop(t, T.m2, 0.3, 50), hop(t, T.m4, 0.3, 50), hop(t, T.m6, 0.3, 50), hop(t, T.tick0 + 0.8, 0.34, 70));
+    st = merge(st, hop(t, T.m2, 0.3, 50), hop(t, T.m4, 0.3, 50), hop(t, T.m6, 0.3, 50), hop(t, T.tick0 + 1.0, 0.34, 70));
     let mood = st.air ? "happy" : "hi";
     if ((t > T.m2 && t < T.m2 + 0.7) || (t > T.m4 && t < T.m4 + 0.7) || (t > T.tick0 && t < T.tick0 + 1.4)) mood = "happy";
     if (t > T.unfold && t < T.opened + 0.4) mood = "surprised";
