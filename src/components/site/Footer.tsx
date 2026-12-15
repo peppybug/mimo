@@ -25,6 +25,7 @@ const columns = [
     links: [
       { href: "/about/", label: "About MIMO" },
       { href: "/life/", label: "MIMO Life" },
+      { href: "/impact/", label: "MIMO Impact" },
       { href: "/support/", label: "Contact & support" },
       { href: "/support/#faq", label: "FAQ" },
     ],

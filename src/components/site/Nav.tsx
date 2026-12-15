@@ -12,6 +12,7 @@ const links = [
   { href: "/pricing/", label: "Pricing" },
   { href: "/labs/", label: "Labs" },
   { href: "/developers/", label: "Developers" },
+  { href: "/impact/", label: "Impact" },
   { href: "/life/", label: "MIMO Life" },
   { href: "/about/", label: "About" },
   { href: "/support/", label: "Support" },
@@ -61,13 +62,13 @@ export function Nav() {
       <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-6 px-[max(5vw,16px)] xl:px-0">
         <Logo />
 
-        <ul className="ml-4 hidden items-center gap-0.5 lg:flex">
+        <ul className="hidden items-center gap-0.5 lg:flex xl:ml-4">
           {links.map((l) => (
             <li key={l.href}>
               <Link
                 href={l.href}
                 aria-current={active(l.href) ? "page" : undefined}
-                className="rounded-full px-3.5 py-2 text-[0.95rem] font-semibold text-ink-2 transition-colors hover:bg-lav hover:text-ink aria-[current=page]:bg-lav aria-[current=page]:text-ink"
+                className="rounded-full px-2.5 py-2 text-[0.95rem] font-semibold whitespace-nowrap xl:px-3.5 text-ink-2 transition-colors hover:bg-lav hover:text-ink aria-[current=page]:bg-lav aria-[current=page]:text-ink"
               >
                 {l.label}
               </Link>

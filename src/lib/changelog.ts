@@ -11,6 +11,15 @@ const ALL: Release[] = [
   {
     date: "15 December 2026",
     iso: "2026-12-15",
+    title: "Introducing MIMO Impact",
+    summary: "A new initiative to give back through technology, starting with two small programmes. Neither is open yet.",
+    changes: [
+      { tag: "new", text: "The MIMO Impact page: MIMO for Good, for complimentary MIMO Plus or Pro for selected organisations, and MIMO Grants, for promising ideas. We'll announce here when either opens." },
+    ],
+  },
+  {
+    date: "15 December 2026",
+    iso: "2026-12-15",
     title: "MIMO Developers, on the roadmap",
     summary: "A first look at the platform we want to build for developers. It isn't available yet, and won't be at launch.",
     changes: [
