@@ -1,11 +1,11 @@
-/* "MIMO Agents." A 30 s teaser for MIMO Agents, which aren't built yet: it ends on "Coming soon", and every agent that
+/* "MIMO Agents." A 31 s teaser for MIMO Agents, which aren't built yet: it ends on "Coming soon", and every agent that
  * would do something in the world asks first (Send / Discard, Add / Change), the way MIMO is meant to work.
  *
  *  0.0–3.75   On ink: "Meet your" / "AI workforce." Six agents pop in, each one a member of the family.
  *  3.75–23.25 One phone, six agents, 3.25 s each. The screen slides to the next agent's chat; the caption names it.
  *             Research · Writing · Business · Creative · Personal Assistant · Automation
- * 23.25–26.0  On ink: all six together. "Different jobs." / "One MIMO."
- * 26.0–30.5   Lockup, held: Mimo, the wordmark, "MIMO Agents", "Coming soon".
+ * 23.25–26.0  On ink: all six together. "Different jobs." / "One MIMO." Everything leaves before the white comes in.
+ * 26.0–30.8   Lockup, held: Mimo, the wordmark, "MIMO Agents", "Coming soon".
  *
  * No URL anywhere. Music markers (dive, irisEnd, chatOut, freeOut, mergeEnd, finalHop) are read by audio.py. */
 (function () {
@@ -16,34 +16,40 @@
   const CHECK = '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="#201633" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   const AG = [
     {
-      name: "Research Agent", who: "puddle", bg: "#F5F0FF", line: "Digs in so you don't have to.",
+      name: "Research Agent", does: ["Search", "Read", "Summarise"], who: "puddle", bg: "#F5F0FF", line: "Digs in so you don't have to.",
+      hist: ["Summarise this article in 3 points", "Done. Three points, each linked to its paragraph."],
       ask: "Find good sources on how sleep affects memory",
       card: `<div class="card"><h5>8 sources found</h5><div class="src"><i></i>Review article · 2023</div><div class="src"><i></i>University sleep lab study</div><div class="src"><i></i>Plain-language explainer</div><div class="note">Summary ready. Want the short version?</div></div>`,
     },
     {
-      name: "Writing Agent", who: "flick", bg: "#FCEBFD", line: "Your words, only sharper.",
+      name: "Writing Agent", does: ["Draft", "Rewrite", "Proofread"], who: "flick", bg: "#FCEBFD", line: "Your words, only sharper.",
+      hist: ["Fix the tone of this email", "Friendlier now, and half the length."],
       ask: "Make my cover letter sound more like me",
       card: `<div class="card"><h5>Draft 2 · warmer, shorter</h5><p class="quote">“I like building things people actually use, and I'd love to do that with your team.”</p><div class="tags"><span>Friendly</span><span>-40% length</span></div></div>`,
     },
     {
-      name: "Business Agent", who: "boot", bg: "#E3F9EA", line: "Keeps the pipeline moving.",
+      name: "Business Agent", does: ["Leads", "Emails", "Follow-ups"], who: "boot", bg: "#E3F9EA", line: "Keeps the pipeline moving.",
+      hist: ["Prep my notes for the 2pm call", "Ready: agenda, open questions and next steps."],
       ask: "Follow up with yesterday's leads",
       card: `<div class="card"><div class="mail"><b>To:</b> Sam, Priya</div><div class="mail"><b>Subject:</b> Great to meet you</div><p class="quote">Thanks for stopping by yesterday. Happy to show you more this week?</p><div class="btns"><span class="btn go" data-tap>Send email</span><span class="btn">Discard</span></div></div>`,
       after: "Sent. I'll let you know when they reply.",
     },
     {
-      name: "Creative Agent", who: "drip", bg: "#FFEDE3", line: "Ideas on tap.",
+      name: "Creative Agent", does: ["Names", "Ideas", "Captions"], who: "drip", bg: "#FFEDE3", line: "Ideas on tap.",
+      hist: ["Logo ideas for a bakery", "A wheat swirl, a smiling loaf, or a rolling pin?"],
       ask: "Name ideas for my little bakery",
       card: `<div class="card"><h5>Five names to try</h5><div class="tags big"><span>Crumb &amp; Co.</span><span>Rise Up</span><span>Butter Days</span><span>The Daily Loaf</span><span>Knead More</span></div></div>`,
     },
     {
-      name: "Personal Assistant", who: "mimo", bg: "#ECE4FF", line: "Your day, handled.",
+      name: "Personal Assistant", does: ["Reminders", "Plans", "Lists"], who: "mimo", bg: "#ECE4FF", line: "Your day, handled.",
+      hist: ["What's on tomorrow?", "Dentist at 9, then lunch with Sam at 1."],
       ask: "Remind me to call Mum on Sunday",
       card: `<div class="card"><div class="rem"><span class="day">SUN</span><span><b>Call Mum</b><br>Sunday · 11:00</span></div><div class="btns"><span class="btn go" data-tap>Add reminder</span><span class="btn">Change</span></div></div>`,
       after: "Added. I'll nudge you on Sunday morning.",
     },
     {
-      name: "Automation Agent", who: "scoop", bg: "#E2F5FE", line: "Set it once. It keeps going.",
+      name: "Automation Agent", does: ["Schedules", "Digests", "Routines"], who: "scoop", bg: "#E2F5FE", line: "Set it once. It keeps going.",
+      hist: ["Tidy my downloads every Friday", "Done. It runs every Friday at 17:00."],
       ask: "Every Monday, sum up my unread newsletters",
       card: `<div class="card"><h5>Weekly digest</h5><div class="tg"><span>Every Monday · 08:00</span><span class="sw" data-sw="0"><i></i></span></div><div class="tg"><span>Ask me before sending anything</span><span class="sw" data-sw="1"><i></i></span></div></div>`,
       after: "All set. Your first digest arrives Monday.",
@@ -53,14 +59,14 @@
   /* ---------------- timeline (120 BPM) ---------------- */
   const DUR = 3.25, A0 = 3.75;
   const T = {
-    end: 30.5,
+    end: 30.8,
     meet: 0.4, work: 0.9, team: 1.6, phoneIn: A0 - 0.1,
-    gridIn: A0 + 6 * DUR, diff: A0 + 6 * DUR + 0.6, one: A0 + 6 * DUR + 1.2, s5Out: 26.0,
-    word: 27.0, tagline: 27.5, chip: 28.0, finalHop: 28.75, wink: 29.6,
+    gridIn: A0 + 6 * DUR, diff: A0 + 6 * DUR + 0.5, one: A0 + 6 * DUR + 1.1, s5Out: 26.0,
+    word: 27.4, tagline: 27.9, chip: 28.4, finalHop: 29.1, wink: 29.9,
   };
-  Object.assign(T, { dive: A0 + 2 * DUR, irisEnd: A0 + 2 * DUR, chatOut: A0 + 4 * DUR, freeOut: T.gridIn, mergeEnd: 26.5 });
+  Object.assign(T, { dive: A0 + 2 * DUR, irisEnd: A0 + 2 * DUR, chatOut: A0 + 4 * DUR, freeOut: T.gridIn, mergeEnd: 26.95 });
   const at = (i) => A0 + i * DUR;
-  const S = (i) => ({ ask: at(i) + 0.45, ty: at(i) + 0.95, card: at(i) + 1.45, tap: at(i) + 2.15, after: at(i) + 2.45 });
+  const S = (i) => ({ ask: at(i) + 0.3, ty: at(i) + 0.7, card: at(i) + 1.1, tap: at(i) + 1.8, after: at(i) + 2.1 });
 
   const CUES = [];
   const cue = (t, sfx, o = {}) => CUES.push({ t: +t.toFixed(4), sfx, ...o });
@@ -104,6 +110,8 @@
     .pill .av { width:1.7em; height:1.7em; }
     .rb { width:2.4em; height:2.4em; border-radius:50%; background:#fff; display:grid; place-items:center; box-shadow:0 .3em 1em -.6em rgba(32,22,51,.45); }
     .msgs { flex:1; min-height:0; display:flex; flex-direction:column; justify-content:flex-end; padding:0 1em .6em; overflow:hidden; }
+    .does { display:flex; justify-content:center; gap:.4em; padding:.35em 1em .2em; }
+    .does span { background:#fff; border:1px solid ${C.LINE}; border-radius:999px; padding:.3em .8em; font-size:.82em; font-weight:700; color:${C.INK2}; }
     .hello { text-align:center; color:${C.INK3}; font-size:.8em; font-weight:700; padding-bottom:.4em; }
     .it { padding-top:.65em; flex-shrink:0; }
     .me { margin-left:auto; width:fit-content; max-width:80%; background:${C.INK}; color:#fff; border-radius:1.2em 1.2em .35em 1.2em; padding:.6em .95em; transform-origin:100% 100%; }
@@ -180,7 +188,11 @@
   const screens = AG.map((a, i) => {
     const s = el("div", "scr", port, { left: 0, top: 0, width: "386px", height: "856px", fontSize: "22px" });
     s.innerHTML = `${status}<div class="hdr"><span class="rb">‹</span><span class="pill">${avatar(a.who)}${a.name}</span><span class="rb">⋯</span></div>
-      <div class="msgs"><div class="hello">${a.name} · ready when you are</div>
+      <div class="does">${a.does.map((d) => `<span>${d}</span>`).join("")}</div>
+      <div class="msgs"><div class="hello">Earlier today</div>
+        <div class="it"><div class="me">${a.hist[0]}</div></div>
+        <div class="it"><div class="ai">${avatar(a.who)}<div class="bub">${a.hist[1]}</div></div></div>
+        <div class="hello" style="padding-top:.9em">Now</div>
         <div class="it" data-k="a${i}m"><div class="me b">${a.ask}</div></div>
         <div class="it" data-k="a${i}t"><div class="ai b">${avatar(a.who)}<div class="bub"><div class="dots"><i></i><i></i><i></i></div></div></div></div>
         <div class="it" data-k="a${i}c"><div class="ai b">${avatar(a.who)}<div class="bub">${a.card}</div></div></div>
@@ -219,7 +231,7 @@
   const items = [];
   const M = {};
   function measure() {
-    port.querySelectorAll(".it").forEach((e) => items.push({ e, b: e.querySelector(".b"), k: e.dataset.k, h: e.offsetHeight, scr: e.closest(".scr") }));
+    port.querySelectorAll(".it[data-k]").forEach((e) => items.push({ e, b: e.querySelector(".b"), k: e.dataset.k, h: e.offsetHeight, scr: e.closest(".scr") }));
     meet.fit(W - 120); workSwash.place();
     names.forEach((n) => n.fit(V ? W - 100 : W - L.name.x - 60));
     lines.forEach((n) => n.fit(V ? W - 100 : W - L.line.x - 60));
@@ -277,12 +289,12 @@
   function render(t) {
     wipe(bgs[0], t, A0 - 0.25, A0 + 0.35);
     for (let i = 1; i < 6; i++) side(bgs[i], t, at(i) - 0.1, at(i) + 0.5);
-    wipe(bgInk2, t, T.gridIn, T.gridIn + 0.5);
-    wipe(bgWhite, t, T.s5Out, T.s5Out + 0.5);
+    wipe(bgInk2, t, T.gridIn - 0.1, T.gridIn + 0.5);
+    wipe(bgWhite, t, T.s5Out + 0.35, T.s5Out + 0.85);
     show(s1, t < A0 + 0.5);
     show(s2, t >= A0 - 0.4 && t < T.gridIn + 0.6);
     show(s3, t >= T.gridIn && t < T.mergeEnd);
-    show(s5, t >= T.s5Out);
+    show(s5, t >= T.s5Out + 0.35);
 
     /* 1 · intro */
     if (t < A0 + 0.5) {
@@ -298,7 +310,7 @@
 
     /* 2 · the phone */
     if (t >= A0 - 0.4 && t < T.gridIn + 0.6) {
-      const a = E.outQuint(prog(t, A0 - 0.3, A0 + 0.5)), b = E.inOutCubic(prog(t, T.gridIn, T.gridIn + 0.55));
+      const a = E.outQuint(prog(t, A0 - 0.3, A0 + 0.5)), b = E.inOutCubic(prog(t, T.gridIn - 0.35, T.gridIn + 0.3));
       const p = L.phone;
       const cy = p.cy + (1 - a) * H * 0.8 - b * H * 0.9;
       // each agent change gives the phone a small nudge
@@ -317,13 +329,13 @@
       });
       setItems(t);
 
-      const es = E.outBack(prog(t, A0 + 0.1, A0 + 0.5), 1.6) * (1 - b);
+      const es = E.outBack(prog(t, A0 + 0.1, A0 + 0.5), 1.6) * (1 - E.inBack(prog(t, T.gridIn - 0.4, T.gridIn - 0.1), 1.4));
       show(eyebrow, es > 0.01);
       const ex = V ? W / 2 - M.eyeW / 2 : L.eyebrow.x;
       eyebrow.style.transform = `translate(${ex}px,${L.eyebrow.y}px) scale(${es.toFixed(4)})`;
       eyebrow.style.transformOrigin = V ? "50% 50%" : "0 50%";
       AG.forEach((ag, i) => {
-        const tin = at(i) + 0.1, tout = i < 5 ? at(i + 1) - 0.15 : T.gridIn;
+        const tin = at(i) + 0.15, tout = i < 5 ? at(i + 1) - 0.42 : T.gridIn - 0.4;
         names[i].words.forEach((w, j) => wordState(w, t, tin + j * 0.06, tout + j * 0.02));
         lines[i].words.forEach((w, j) => wordState(w, t, tin + 0.25 + j * 0.04, tout + 0.03));
         // the agent itself pops up beside the phone and reacts to its own reply
@@ -341,14 +353,14 @@
 
     /* 3 · all six */
     if (t >= T.gridIn && t < T.mergeEnd) {
-      const out = E.inBack(prog(t, T.s5Out, T.s5Out + 0.4), 1.4);
-      diff.words.forEach((w, i) => wordState(w, t, [T.diff, T.diff + 0.12, T.one, T.one + 0.12][i], T.s5Out + i * 0.03));
-      oneSwash.set(E.inOutCubic(prog(t, T.one + 0.45, T.one + 0.8)) * (t < T.s5Out + 0.1 ? 1 : 0));
+      // out in order: the words lift away line by line, the swash rolls back, the crew pops away, then the white wipe
+      diff.words.forEach((w, i) => wordState(w, t, [T.diff, T.diff + 0.12, T.one, T.one + 0.12][i], T.s5Out + (i < 2 ? 0 : 0.1) + (i % 2) * 0.05, 0.5));
+      oneSwash.set(E.inOutCubic(prog(t, T.one + 0.45, T.one + 0.8)) * (1 - E.inOutCubic(prog(t, T.s5Out - 0.05, T.s5Out + 0.2))));
       const g = L.grid;
       crew.forEach(({ c, tag, i }) => {
         const col = i % g.cols, rw = Math.floor(i / g.cols);
         const x = g.x0 + col * g.dx, y = g.y0 + rw * g.dy;
-        const sc = popIn(t, T.gridIn + 0.3 + i * 0.08, 0.42, 2.2) * (1 - out);
+        const sc = popIn(t, T.gridIn + 0.25 + i * 0.08, 0.42, 2.2) * (1 - E.inBack(prog(t, T.s5Out + 0.05 + i * 0.03, T.s5Out + 0.35 + i * 0.03), 1.4));
         if (sc <= 0.001) { c.hide(); show(tag, false); return; }
         const st = hop(t, T.one + 0.5 + i * 0.05, 0.34, g.size * 0.3);
         c.set({ x, y, size: g.size, scale: sc, ...st, mood: st.air ? "happy" : "hi", blink: idleBlink(t, i + 15), ly: -2 });
@@ -360,7 +372,7 @@
     /* 5 · lockup */
     if (t >= T.s5Out) {
       const lc = L.lock;
-      const fall = E.inCubic(prog(t, T.s5Out + 0.1, T.mergeEnd));
+      const fall = E.inCubic(prog(t, T.s5Out + 0.5, T.mergeEnd));
       let x = W / 2, y = lerp(-lc.size * 0.3, lc.mimoY + 80, fall), size = lc.size * 1.2;
       let st2 = { dy: 0, sx: 1, sy: 1 };
       let md = "surprised";
@@ -377,7 +389,7 @@
         if (t >= T.wink && t < T.wink + 0.55) md = "wink";
       }
       const l = look(t, [[T.word + 0.1, 5, 1], [T.tagline, 2, 5], [T.chip + 0.2, 0, 5], [T.finalHop + 0.6, 0, 0]]);
-      if (t >= T.s5Out + 0.1) mimo5.set({ x, y, size, ...st2, mood: md, lx: l[0], ly: l[1], blink: blinkAt(t, T.mergeEnd + 1.6) + blinkAt(t, T.end - 0.5) });
+      if (t >= T.s5Out + 0.5) mimo5.set({ x, y, size, ...st2, mood: md, lx: l[0], ly: l[1], blink: blinkAt(t, T.mergeEnd + 1.6) + blinkAt(t, T.end - 0.5) });
       else mimo5.hide();
       wordmark.box.style.left = W / 2 - total / 2 + lc.size * 0.7 + gap + "px";
       wordmark.box.style.top = lc.wordY - M.wordH * 0.5 + "px";
