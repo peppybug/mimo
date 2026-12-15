@@ -16,6 +16,7 @@ const columns = [
       { href: "/#about", label: "The crew" },
       { href: "/pricing/", label: "Pricing" },
       { href: "/labs/", label: "MIMO Labs" },
+      { href: "/developers/", label: "MIMO Developers" },
       { href: "/changelog/", label: "Changelog" },
     ],
   },

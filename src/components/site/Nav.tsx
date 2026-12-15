@@ -11,6 +11,7 @@ import { MobileAuth, NavAuth } from "@/components/auth/AccountMenu";
 const links = [
   { href: "/pricing/", label: "Pricing" },
   { href: "/labs/", label: "Labs" },
+  { href: "/developers/", label: "Developers" },
   { href: "/life/", label: "MIMO Life" },
   { href: "/about/", label: "About" },
   { href: "/support/", label: "Support" },

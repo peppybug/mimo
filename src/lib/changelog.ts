@@ -11,6 +11,15 @@ const ALL: Release[] = [
   {
     date: "15 December 2026",
     iso: "2026-12-15",
+    title: "MIMO Developers, on the roadmap",
+    summary: "A first look at the platform we want to build for developers. It isn't available yet, and won't be at launch.",
+    changes: [
+      { tag: "new", text: "The MIMO Developers page: what we're planning (an API, docs, a playground, SDKs and more), how we think about access and pricing, and where it sits on the roadmap." },
+    ],
+  },
+  {
+    date: "15 December 2026",
+    iso: "2026-12-15",
     title: "A bigger, clearer FAQ",
     summary: "New answers about the AI models behind MIMO, what we're aiming for, sensitive topics and your privacy.",
     changes: [
