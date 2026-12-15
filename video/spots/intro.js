@@ -1,5 +1,6 @@
-/* "Meet MIMO." A 62 s brand introduction that walks through everything on the website, all of it there from day one.
- * No URL; it ends on "Coming soon".
+/* "Meet MIMO." A 73 s brand introduction that walks through everything on the website, all of it there from day one.
+ * Voice and MIMO Business are labelled
+ * "Coming soon"; MIMO Developers is labelled as on the roadmap. No URL; it ends on "Launching in 2027".
  *
  *  0.0–3.75   White. Mimo peeks up: "Hi." / "I'm MIMO."
  *  3.75–8.75  Lime. "A sharp mind" / "with a soft side." The family pops in.
@@ -11,8 +12,10 @@
  * 39.75–43.25 White. "On every screen."
  * 43.25–47.25 Ink. "MIMO Labs." Four experiments.
  * 47.25–51.25 Lime. "Free to start." "No credit card needed" and Free / Plus / Pro.
- * 51.25–55.5  Ink. "MIMO Business." Eight team features.
- * 55.5–62.0   Lockup: Mimo, the wordmark, "Meet your new favourite AI.", "Coming soon" and the family.
+ * 51.25–55.5  Ink. "MIMO Business." (coming soon) Eight team features.
+ * 55.5–62.0   Lavender. "MIMO Developers." (on the roadmap) Seven platform sections, then three developer plans.
+ * 62.0–66.25  Ink. "Your data stays yours." The privacy commitments.
+ * 66.25–72.75 Lockup: Mimo, the wordmark, "Meet your new favourite AI.", "Launching in 2027" and the family.
  *
  * Music markers (dive, irisEnd, chatOut, freeOut, mergeEnd, finalHop) are read by audio.py. */
 (function () {
@@ -22,7 +25,7 @@
   /* ---------------- timeline (120 BPM) ---------------- */
   const F0 = 16.5, FD = 2.0, NF = 7;
   const T = {
-    end: 62.0,
+    end: 72.75,
     peek: 0.3, hi: 1.0, im: 1.5, wave: 2.25, s1Out: 3.75,
     sharp: 4.25, soft: 4.75, fam: 5.75, famHop1: 7.0, famHop2: 7.5, s2Out: 8.75,
     ask: 9.25, q1: 9.75, a1: 10.5, q2: 11.75, a2: 12.5, q3: 13.75, a3: 14.5, s3Out: 16.0,
@@ -32,11 +35,13 @@
     every: 40.25, dev0: 40.6, s7Out: 43.25,
     labs: 43.75, labsSub: 44.2, lab0: 44.6, s8Out: 47.25,
     free: 47.75, nocard: 48.4, plans: 48.9, freeHop: 49.6, s9Out: 51.25,
-    biz: 51.75, bizSub: 52.15, biz0: 52.5, s10Out: 55.5,
-    word: 56.5, tagline: 57.0, chip: 57.75, row: 58.0, finalHop: 58.75, wink: 59.75,
+    bizSoon: 51.6, biz: 51.75, bizSub: 52.15, biz0: 52.5, s10Out: 55.5,
+    devSoon: 55.9, dev: 56.0, devSub: 56.4, sec0: 56.8, secOut: 59.0, dp0: 59.3, s11Out: 62.0,
+    priv: 62.5, privSub: 63.1, pc0: 63.5, s12Out: 66.25,
+    word: 67.25, tagline: 67.75, chip: 68.5, row: 68.75, finalHop: 69.5, wink: 70.5,
   };
   for (let i = 0; i < NF; i++) Object.assign(T, { ["f" + i]: F0 + i * FD, ["f" + i + "q"]: F0 + i * FD + 0.3, ["f" + i + "a"]: F0 + i * FD + 0.8 });
-  Object.assign(T, { dive: 8.75, irisEnd: 8.75, chatOut: 16.0, freeOut: T.s9Out, mergeEnd: T.s10Out + 0.5 });
+  Object.assign(T, { dive: 8.75, irisEnd: 8.75, chatOut: 16.0, freeOut: T.s11Out, mergeEnd: T.s12Out + 0.5 });
 
   const CUES = [];
   const cue = (t, sfx, o = {}) => CUES.push({ t: +t.toFixed(4), sfx, ...o });
@@ -76,9 +81,17 @@
   cue(T.nocard, "pop", { note: 12, gain: 0.6 });
   for (let i = 0; i < 3; i++) cue(T.plans + i * 0.15, "tick", { note: [0, 4, 7][i] });
   cue(T.freeHop, "boing", { note: 9 });
-  cue(T.s9Out, "riser", { dur: T.mergeEnd - T.s9Out });
-  cue(T.biz, "word", { note: 4 }); cue(T.bizSub, "word", { note: 7, gain: 0.5 });
+  cue(T.s9Out, "whoosh", { dur: 0.5, dir: "up" });
+  cue(T.bizSoon, "pop", { note: 12, gain: 0.5 }); cue(T.biz, "word", { note: 4 }); cue(T.bizSub, "word", { note: 7, gain: 0.5 });
   for (let i = 0; i < 8; i++) cue(T.biz0 + i * 0.09, "blip", { note: i * 2, gain: 0.4, pan: (i % 4) / 1.5 - 1 });
+  cue(T.s10Out, "whoosh", { dur: 0.5, dir: "up" });
+  cue(T.devSoon, "pop", { note: 12, gain: 0.5 }); cue(T.dev, "word", { note: 7 }); cue(T.devSub, "word", { note: 4, gain: 0.5 });
+  for (let i = 0; i < 7; i++) cue(T.sec0 + i * 0.08, "key", { seed: 40 + i, gain: 1.1 });
+  cue(T.secOut, "swish", { dur: 0.3 });
+  for (let i = 0; i < 3; i++) cue(T.dp0 + i * 0.15, "pop", { note: [0, 4, 7][i], gain: 0.6, pan: i - 1 });
+  cue(T.s11Out, "riser", { dur: T.mergeEnd - T.s11Out });
+  cue(T.priv, "word", { note: 0 }); cue(T.privSub, "word", { note: 7, gain: 0.5 });
+  for (let i = 0; i < 4; i++) cue(T.pc0 + i * 0.15, "check", { note: [0, 4, 7, 12][i], gain: 0.6 });
   cue(T.mergeEnd, "impact");
   for (let i = 0; i < 4; i++) cue(T.word + i * 0.08, "key", { seed: 130 + i, gain: 1.4 });
   cue(T.tagline, "word", { note: 4, gain: 0.5 });
@@ -152,7 +165,13 @@
     .site h4 { margin:0; font:800 1em Unbounded,sans-serif; color:#B26B3F; }
     .site p { margin:.2em 0 .6em; font-size:.8em; }
     .site .ob { display:inline-block; background:#201633; color:#fff; border-radius:999px; padding:.3em .85em; font-size:.75em; font-weight:700; }
-    .eyb { font-family:Unbounded,sans-serif; font-weight:700; color:#fff; background:#8055E8; border-radius:999px; padding:.45em 1em; white-space:nowrap; transform-origin:0 50%; }
+    .eyb { display:flex; gap:.4em; font-family:Unbounded,sans-serif; font-weight:700; white-space:nowrap; transform-origin:0 50%; }
+    .eyb span { color:#fff; background:#8055E8; border-radius:999px; padding:.45em 1em; }
+    .eyb .soon { color:${C.INK}; background:${C.LIME}; }
+    .tile { position:absolute; box-sizing:border-box; background:#fff; color:${C.INK}; display:flex; flex-direction:column; justify-content:center; gap:10px; box-shadow:0 24px 50px -30px rgba(32,22,51,.45); transform-origin:50% 50%; }
+    .tile .ic { display:grid; place-items:center; border-radius:16px; background:${C.LAV2}; color:${C.PD}; font:800 24px ui-monospace,Menlo,monospace; letter-spacing:-.05em; }
+    .tile b { font-family:Unbounded,sans-serif; font-weight:700; line-height:1.15; }
+    .tile small { font-family:Figtree,sans-serif; font-weight:600; color:${C.INK2}; line-height:1.3; }
     .dots { display:flex; gap:12px; }
     .dots i { display:block; height:14px; width:14px; border-radius:7px; background:#E2DAF5; }
     .card2 { position:absolute; display:flex; align-items:center; box-sizing:border-box; background:rgba(255,255,255,.08); color:#fff; font-family:Unbounded,sans-serif; font-weight:700; line-height:1.2; transform-origin:50% 50%; }
@@ -178,7 +197,11 @@
         every: { y: 300, fs: 130 },
         labs: { y: 230, fs: 150, subY: 470, subFs: 54 }, lab: { w: 900, h: 220, x: 90, y0: 680, dy: 260, fs: 44, av: 140, dir: "row" },
         free: { y: 430, fs: 230 }, nocard: { y: 1010, fs: 46 }, tiers: { y: 1190, fs: 52 }, mimo6: { x: 540, y: 1690, size: 360 },
-        biz: { y: 200, fs: 150, subY: 610, subFs: 54, lines: 2 }, bz: { cols: 2, w: 470, h: 190, x0: 285, dx: 510, y0: 840, dy: 225, fs: 33, ck: 52 },
+        bizSoon: { y: 90, fs: 40 }, biz: { y: 200, fs: 150, subY: 610, subFs: 54, lines: 2 },
+        devSoon: { y: 90, fs: 40 }, dev: { y: 200, fs: 140, subY: 600, subFs: 54, lines: 2 },
+        sec: { cols: 2, w: 470, h: 200, x0: 285, dx: 510, y0: 760, dy: 230, name: 30, sub: 23, ic: 58 },
+        dp: { w: 900, h: 250, x: 90, y0: 780, dy: 290, horiz: false, name: 44, sub: 32 },
+        priv: { y: 300, fs: 160, subY: 720, subFs: 50, lines: 2 }, pc: { cols: 1, w: 900, h: 165, x0: 540, dx: 0, y0: 880, dy: 195, fs: 40, ck: 60 }, bz: { cols: 2, w: 470, h: 190, x0: 285, dx: 510, y0: 840, dy: 225, fs: 33, ck: 52 },
         lock: { mimoY: 760, size: 330, wordY: 800, fs: 170, tagY: 1075, tagFs: 60, chipY: 1240, chipFs: 42, rowY: 1640, rowSize: 88, rowDx: 78 },
       }
     : {
@@ -191,7 +214,11 @@
         every: { y: 110, fs: 130 },
         labs: { y: 120, fs: 140, subY: 340, subFs: 48 }, lab: { w: 390, h: 400, x0: 330, dx: 420, y: 480, fs: 34, av: 160, dir: "column" },
         free: { y: 150, fs: 250 }, nocard: { y: 490, fs: 44 }, tiers: { y: 620, fs: 46 }, mimo6: { x: 960, y: 1050, size: 250 },
-        biz: { y: 110, fs: 130, subY: 300, subFs: 46, lines: 1 }, bz: { cols: 4, w: 400, h: 190, x0: 330, dx: 420, y0: 450, dy: 220, fs: 30, ck: 48 },
+        bizSoon: { y: 50, fs: 34 }, biz: { y: 140, fs: 130, subY: 320, subFs: 46, lines: 1 }, bz: { cols: 4, w: 400, h: 190, x0: 330, dx: 420, y0: 470, dy: 220, fs: 30, ck: 48 },
+        devSoon: { y: 50, fs: 34 }, dev: { y: 140, fs: 125, subY: 320, subFs: 46, lines: 1 },
+        sec: { cols: 4, w: 400, h: 210, x0: 330, dx: 420, y0: 440, dy: 240, name: 27, sub: 21, ic: 54 },
+        dp: { w: 520, h: 340, x0: 400, dx: 560, y: 470, horiz: true, name: 38, sub: 27 },
+        priv: { y: 130, fs: 130, subY: 330, subFs: 48, lines: 1 }, pc: { cols: 2, w: 780, h: 170, x0: 545, dx: 830, y0: 500, dy: 200, fs: 36, ck: 56 },
         lock: { mimoY: 380, size: 300, wordY: 400, fs: 180, tagY: 630, tagFs: 56, chipY: 770, chipFs: 38, rowY: 1010, rowSize: 92, rowDx: 110 },
       };
 
@@ -199,9 +226,14 @@
   const stage = K.stage;
   const layer = (bg) => el("div", "abs", stage, { width: W + "px", height: H + "px", background: bg });
   layer("#fff");
-  const BGS = [C.LIME, C.LAV, "#fff", C.INK, C.LAV, "#fff", C.INK, C.LIME, C.INK, "#fff"].map(layer);
-  const sc = Array.from({ length: 11 }, () => el("div", "abs", stage));
-  const LOCK = 10;
+  const BGS = [C.LIME, C.LAV, "#fff", C.INK, C.LAV, "#fff", C.INK, C.LIME, C.INK, C.LAV, C.INK, "#fff"].map(layer);
+  const sc = Array.from({ length: 13 }, () => el("div", "abs", stage));
+  const LOCK = 12;
+  const limeChip = (parent, text, fs) => {
+    const d = el("div", "abs", parent, { fontFamily: "Unbounded", fontWeight: 700, fontSize: fs + "px", color: C.INK, background: C.LIME, borderRadius: "999px", padding: "0.4em 1em", whiteSpace: "nowrap", letterSpacing: "0.04em", textTransform: "uppercase", transformOrigin: "50% 50%" });
+    d.textContent = text;
+    return d;
+  };
 
   const phone = (parent) => {
     const d = el("div", "dev", parent, { width: "430px", height: "900px" });
@@ -256,7 +288,7 @@
       html: (k) => `${top()}<div class="msgs">${me(k + "q", "Which e-bike suits a hilly commute?")}${ai(k + "a", `<span class="tag">✓ Searched the web</span><br>Look for a mid-drive motor, a big battery and hydraulic brakes. Here's a shortlist with prices.<div class="src"><span><i style="background:#14B8A6"></i>Review</span><span><i style="background:#FF7A2F"></i>Guide</span><span><i style="background:#3B6CF6"></i>Forum</span></div>`)}</div>${cmp}`,
     },
     {
-      eye: "Voice", cap: [["Just", "say", "it."], ["Out", "loud."]],
+      eye: "Voice", soon: true, cap: [["Just", "say", "it."], ["Out", "loud."]],
       html: (k) => `<div class="stat"><span>9:41</span><span>●●●● ▮</span></div><div class="voice"><div class="halo">${avatar()}</div><div class="wave">${"<i></i>".repeat(22)}</div><div class="vlabel">Listening…</div></div><div class="msgs" style="flex:0 0 auto">${me(k + "q", "Let's practise my Spanish")}${ai(k + "a", "¡Claro! ¿Qué tal tu día?")}</div><div class="calls"><span>🎙</span><span class="end">✕</span></div>`,
     },
     {
@@ -280,7 +312,7 @@
   const halo = panes[3].querySelector(".halo");
   const imgEl = panes[4].querySelector(".img");
   const caps = FEAT.map((f) => Words(sc[3], f.cap, { x: V ? 0 : L.mont.eyeX, y: L.mont.capY, fs: L.mont.capFs, align: V ? "center" : "left", width: V ? W : undefined }));
-  const eyes = FEAT.map((f) => { const e = el("div", "abs eyb", sc[3], { fontSize: L.mont.eyeFs + "px" }); e.textContent = f.eye; return e; });
+  const eyes = FEAT.map((f) => { const e = el("div", "abs eyb", sc[3], { fontSize: L.mont.eyeFs + "px" }); e.innerHTML = `<span>${f.eye}</span>` + (f.soon ? `<span class="soon">Coming soon</span>` : ""); return e; });
   const dots = el("div", "abs dots", sc[3]);
   dots.innerHTML = "<i></i>".repeat(NF);
   const dotEls = [...dots.children];
@@ -359,13 +391,55 @@
     return d;
   });
 
-  // 11 · lockup
+  const bizSoon = limeChip(sc[9], "Coming soon", L.bizSoon.fs);
+
+  // 11 · MIMO Developers
+  const devSoon = limeChip(sc[10], "On the roadmap", L.devSoon.fs);
+  devSoon.style.background = C.INK; devSoon.style.color = "#fff";
+  const dev = Words(sc[10], L.dev.lines === 2 ? [["MIMO"], ["Developers."]] : [["MIMO", "Developers."]], { x: 0, y: L.dev.y, fs: L.dev.fs, align: "center", width: W });
+  const devSub = Words(sc[10], [["Build", "with", "MIMO."]], { x: 0, y: L.dev.subY, fs: L.dev.subFs, align: "center", width: W, cls: "body", style: { fontWeight: 800, color: C.PD } });
+  const SECS = [
+    ["Aa", "Documentation", "How to use MIMO"], ["{ }", "API reference", "Endpoints and models"], ["▶", "Playground", "Test prompts and replies"],
+    ["#", "Developer dashboard", "Keys, usage and billing"], ["&lt;/&gt;", "SDKs", "Libraries for your language"], ["+", "Changelog", "New features and updates"],
+    ["●", "Status", "Availability and incidents"],
+  ];
+  const secTiles = SECS.map(([ic, n, d], i) => {
+    const b = L.sec, col = i % b.cols, rw = Math.floor(i / b.cols);
+    const inRow = Math.min(b.cols, SECS.length - rw * b.cols);
+    const cx = W / 2 + (col - (inRow - 1) / 2) * b.dx;
+    const t = el("div", "tile", sc[10], { left: cx - b.w / 2 + "px", top: b.y0 + rw * b.dy + "px", width: b.w + "px", height: b.h + "px", borderRadius: "32px", padding: "0 28px" });
+    t.innerHTML = `<span class="ic" style="width:${b.ic}px;height:${b.ic}px${ic === "●" ? ";color:#22C55E" : ""}">${ic}</span><b style="font-size:${b.name}px">${n}</b><small style="font-size:${b.sub}px">${d}</small>`;
+    return t;
+  });
+  const DPLANS = [["Developer Free", "Explore the docs and try a limited sandbox."], ["Developer Plus", "A monthly subscription with API credits."], ["Developer Pro", "More credits, higher limits and advanced models."]];
+  const dpCards = DPLANS.map(([n, d], i) => {
+    const b = L.dp;
+    const x = b.horiz ? b.x0 + i * b.dx - b.w / 2 : b.x, y = b.horiz ? b.y : b.y0 + i * b.dy;
+    const t = el("div", "tile", sc[10], { left: x + "px", top: y + "px", width: b.w + "px", height: b.h + "px", borderRadius: "40px", padding: "0 44px", gap: "16px" });
+    const accent = ["#14B8A6", C.PS, C.INK][i];
+    t.innerHTML = `<i style="display:block;width:64px;height:10px;border-radius:5px;background:${accent}"></i><b style="font-size:${b.name}px">${n}</b><small style="font-size:${b.sub}px">${d}</small>`;
+    return t;
+  });
+
+  // 12 · privacy and trust
+  const priv = Words(sc[11], L.priv.lines === 2 ? [["Your", "data"], ["stays", "yours."]] : [["Your", "data", "stays", "yours."]], { x: 0, y: L.priv.y, fs: L.priv.fs, align: "center", width: W, style: { color: "#fff" } });
+  const yoursSwash = Swash(priv.words[3].line, priv.words[3]);
+  const privSub = Words(sc[11], [["Privacy", "isn't", "the", "price", "of", "affordable", "AI."]], { x: 0, y: L.priv.subY, fs: L.priv.subFs, align: "center", width: W, cls: "body", style: { fontWeight: 800, color: C.LIME } });
+  const PROMISES = ["No ads.", "We don't sell your data.", "Delete any chat, any time.", "Your files stay private."];
+  const pcCards = PROMISES.map((n, i) => {
+    const b = L.pc, col = i % b.cols, rw = Math.floor(i / b.cols);
+    const d = el("div", "card2", sc[11], { left: b.x0 + col * b.dx - b.w / 2 + "px", top: b.y0 + rw * b.dy + "px", width: b.w + "px", height: b.h + "px", borderRadius: "36px", gap: "26px", padding: "0 40px", fontSize: b.fs + "px" });
+    d.innerHTML = `<span class="ck" style="width:${b.ck}px;height:${b.ck}px;font-size:${b.ck * 0.55}px">✓</span><span>${n}</span>`;
+    return d;
+  });
+
+  // 13 · lockup
   const mimo8 = new Creature("mimo", sc[LOCK]);
   const wordmark = Words(sc[LOCK], [["m", "i", "m", "o"]], { x: 0, y: 0, fs: L.lock.fs, style: { letterSpacing: "-0.05em" } });
   wordmark.box.querySelectorAll(".line")[0].childNodes.forEach((n) => n.nodeType === 3 && (n.textContent = ""));
   const tagline = Words(sc[LOCK], [["Meet", "your", "new", "favourite", "AI."]], { x: 0, y: L.lock.tagY, fs: L.lock.tagFs, align: "center", width: W, cls: "body", style: { fontWeight: 700 } });
   const chip = el("div", "abs", sc[LOCK], { fontFamily: "Unbounded", fontWeight: 700, fontSize: L.lock.chipFs + "px", color: C.INK, background: C.LIME, borderRadius: "999px", padding: "0.5em 1.1em", whiteSpace: "nowrap", transformOrigin: "50% 50%" });
-  chip.textContent = "Coming soon";
+  chip.textContent = "Launching in 2027";
   const ROW = ["nib", "wedge", "bean", "flick", "drip", "pebble", "moon", "puddle", "lemon", "boot", "peanut", "scoop", "tofu"];
   const row = ROW.map((id, i) => ({ c: new Creature(id, sc[LOCK]), i }));
 
@@ -384,6 +458,10 @@
     labs.fit(W - 120); labsSub.fit(W - 120);
     free.fit(W - 100);
     biz.fit(W - 100); bizSub.fit(W - 120);
+    dev.fit(W - 100); devSub.fit(W - 120);
+    priv.fit(W - 100); yoursSwash.place(); privSub.fit(W - 100);
+    M.bizSoonW = bizSoon.getBoundingClientRect().width;
+    M.devSoonW = devSoon.getBoundingClientRect().width;
     agents.fit(W - 120);
     tagline.fit(W - 120);
     M.eyeW = eyes.map((e) => e.getBoundingClientRect().width);
@@ -405,7 +483,7 @@
     show(layerEl, t >= t0);
     layerEl.style.clipPath = `inset(${(100 - 100 * p).toFixed(2)}% 0 0 0)`;
   };
-  const OUTS = [T.s1Out, T.s2Out, T.s3Out, T.s4Out, T.s5Out, T.s6Out, T.s7Out, T.s8Out, T.s9Out, T.s10Out];
+  const OUTS = [T.s1Out, T.s2Out, T.s3Out, T.s4Out, T.s5Out, T.s6Out, T.s7Out, T.s8Out, T.s9Out, T.s10Out, T.s11Out, T.s12Out];
   const rise = (t, tin, d = 0.75) => E.outQuint(prog(t, tin, tin + d));
   const leave = (t, tout) => E.inOutCubic(prog(t, tout - 0.35, tout + 0.25));
   const inScene = (t, i) => t >= (i ? OUTS[i - 1] - 0.1 : 0) && (i === LOCK || t < OUTS[i] + 0.65);
@@ -600,12 +678,46 @@
         show(d, s > 0.01);
         d.style.transform = `scale(${s.toFixed(4)})`;
       });
+      const bs = pop(t, T.bizSoon, T.s10Out);
+      show(bizSoon, bs > 0.01);
+      bizSoon.style.transform = `translate(${W / 2 - M.bizSoonW / 2}px,${L.bizSoon.y}px) scale(${bs.toFixed(4)})`;
     }
 
-    /* 11 · lockup */
-    if (t >= T.s10Out - 0.1) {
+    /* 11 · MIMO Developers */
+    if (inScene(t, 10)) {
+      const ds = pop(t, T.devSoon, T.s11Out);
+      show(devSoon, ds > 0.01);
+      devSoon.style.transform = `translate(${W / 2 - M.devSoonW / 2}px,${L.devSoon.y}px) scale(${ds.toFixed(4)})`;
+      dev.words.forEach((w, i) => wordState(w, t, T.dev + i * 0.12, T.s11Out - 0.35 + i * 0.03));
+      devSub.words.forEach((w, i) => wordState(w, t, T.devSub + i * 0.07, T.s11Out - 0.3 + i * 0.02));
+      secTiles.forEach((d, i) => {
+        const s = pop(t, T.sec0 + i * 0.08, T.secOut + 0.3 + i * 0.02, 1.8);
+        show(d, s > 0.01);
+        d.style.transform = `scale(${s.toFixed(4)})`;
+      });
+      dpCards.forEach((d, i) => {
+        const s = pop(t, T.dp0 + i * 0.15, T.s11Out + i * 0.02, 1.8);
+        show(d, s > 0.01);
+        d.style.transform = `scale(${s.toFixed(4)}) translateY(${(Math.sin(t * 2.2 + i) * 4).toFixed(1)}px)`;
+      });
+    }
+
+    /* 12 · privacy and trust */
+    if (inScene(t, 11)) {
+      priv.words.forEach((w, i) => wordState(w, t, T.priv + i * 0.12, T.s12Out - 0.35 + i * 0.03));
+      yoursSwash.set(E.inOutCubic(prog(t, T.priv + 0.6, T.priv + 0.95)) * (1 - E.inOutCubic(prog(t, T.s12Out - 0.4, T.s12Out - 0.15))));
+      privSub.words.forEach((w, i) => wordState(w, t, T.privSub + i * 0.06, T.s12Out - 0.3 + i * 0.02));
+      pcCards.forEach((d, i) => {
+        const s = pop(t, T.pc0 + i * 0.15, T.s12Out + i * 0.02, 1.8);
+        show(d, s > 0.01);
+        d.style.transform = `scale(${s.toFixed(4)})`;
+      });
+    }
+
+    /* 13 · lockup */
+    if (t >= T.s12Out - 0.1) {
       const lc = L.lock;
-      const fall = E.inCubic(prog(t, T.s10Out + 0.1, T.mergeEnd));
+      const fall = E.inCubic(prog(t, T.s12Out + 0.1, T.mergeEnd));
       let x = W / 2, y = lerp(-lc.size * 0.3, lc.mimoY + 80, fall), size = lc.size * 1.2;
       let st2 = { dy: 0, sx: 1, sy: 1 };
       let md = "surprised";
@@ -622,7 +734,7 @@
         if (t >= T.wink && t < T.wink + 0.55) md = "wink";
       }
       const l = look(t, [[T.word + 0.1, 5, 1], [T.tagline, 2, 5], [T.chip + 0.2, 0, 5], [T.finalHop + 0.6, 0, 0]]);
-      if (t >= T.s10Out + 0.1) mimo8.set({ x, y, size, ...st2, mood: md, lx: l[0], ly: l[1], blink: blinkAt(t, T.mergeEnd + 1.6) + blinkAt(t, T.end - 0.6) });
+      if (t >= T.s12Out + 0.1) mimo8.set({ x, y, size, ...st2, mood: md, lx: l[0], ly: l[1], blink: blinkAt(t, T.mergeEnd + 1.6) + blinkAt(t, T.end - 0.6) });
       else mimo8.hide();
       wordmark.box.style.left = W / 2 - total / 2 + lc.size * 0.7 + gap + "px";
       wordmark.box.style.top = lc.wordY - M.wordH * 0.5 + "px";
