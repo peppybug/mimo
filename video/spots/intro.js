@@ -31,7 +31,7 @@
     ask: 9.25, q1: 9.75, a1: 10.5, q2: 11.75, a2: 12.5, q3: 13.75, a3: 14.5, s3Out: 16.0,
     s4Out: F0 + NF * FD,
     soon: 31.0, agents: 31.1, ag0: 31.7, s5Out: 35.0,
-    honest: 35.5, card: 36.75, asks: 37.25, tap: 38.5, s6Out: 39.75,
+    honest: 35.5, card: 36.75, asks: 37.25, tap: 37.85, booked: 38.45, s6Out: 39.75,
     every: 40.25, dev0: 40.6, s7Out: 43.25,
     labs: 43.75, labsSub: 44.2, lab0: 44.6, s8Out: 47.25,
     free: 47.75, nocard: 48.4, plans: 48.9, freeHop: 49.6, s9Out: 51.25,
@@ -69,7 +69,7 @@
   cue(T.s5Out, "whoosh", { dur: 0.5, dir: "up" });
   cue(T.honest, "word", { note: 0 });
   cue(T.card, "pop", { note: 12 }); cue(T.asks, "word", { note: 7 });
-  cue(T.tap, "thump", { gain: 0.6 }); cue(T.tap + 0.03, "check", { note: 12 });
+  cue(T.tap, "thump", { gain: 0.6 }); cue(T.booked, "check", { note: 12 });
   cue(T.s6Out, "whoosh", { dur: 0.5, dir: "up" });
   cue(T.every, "word", { note: 4 });
   [0, 1, 2].forEach((i) => cue(T.dev0 + i * 0.3, "pop", { note: [0, 4, 7][i], pan: i - 1 }));
@@ -130,6 +130,8 @@
     .ask .btns { display:flex; gap:14px; }
     .ask .btn { border-radius:999px; padding:14px 30px; font-weight:700; font-size:28px; border:2px solid ${C.LINE}; color:${C.INK2}; white-space:nowrap; }
     .ask .btn.go { background:${C.INK}; color:#fff; border-color:${C.INK}; }
+    .ask .done { display:none; align-items:center; gap:12px; width:fit-content; border-radius:999px; padding:14px 30px 14px 16px; background:${C.LIME}; color:${C.INK}; font-weight:800; font-size:28px; white-space:nowrap; transform-origin:0 50%; }
+    .ask .done i { display:grid; place-items:center; width:38px; height:38px; border-radius:50%; background:${C.INK}; color:${C.LIME}; font-style:normal; font-size:22px; }
     .mini { position:absolute; display:flex; flex-direction:column; justify-content:flex-end; gap:10px; padding:18px; background:#FBF9FF; overflow:hidden; }
     .mini i { display:block; height:22px; border-radius:11px; }
     .sys { font-size:.74em; font-weight:700; color:${C.PD}; background:#ECE4FF; border-radius:999px; padding:.35em .9em; margin:.4em auto 0; width:fit-content; }
@@ -333,8 +335,9 @@
   const honest = Words(sc[5], V ? [["Honest", "about"], ["what", "it"], ["can't", "do."]] : [["Honest", "about"], ["what", "it", "can't", "do."]], { x: 0, y: L.honest.y, fs: L.honest.fs, align: "center", width: W });
   const cantSwash = Swash(honest.words[4].line, honest.words[4], "#fff");
   const card = el("div", "abs ask", sc[5], { width: L.card.w + "px", boxSizing: "border-box", transformOrigin: "50% 50%" });
-  card.innerHTML = `<div class="who">${avatar()}MIMO</div><p>That would book the table for Friday at 8. Shall I go ahead?</p><div class="btns"><span class="btn go">Yes, go ahead</span><span class="btn">Not now</span></div>`;
+  card.innerHTML = `<div class="who">${avatar()}MIMO</div><p>I found a table for Friday at 8. Shall I book it?</p><div class="btns"><span class="btn go">Yes, book it</span><span class="btn">Not now</span></div><div class="done"><i>✓</i>Booked: Friday at 8</div>`;
   const goBtn = card.querySelector(".go");
+  const btns = card.querySelector(".btns"), doneEl = card.querySelector(".done");
   const asks = Words(sc[5], [["And", "it", "asks", "before", "it", "acts."]], { x: 0, y: L.asks.y, fs: L.asks.fs, align: "center", width: W, cls: "body", style: { fontWeight: 800, color: C.PD, whiteSpace: "nowrap" } });
 
   // 7 · every screen
@@ -614,9 +617,13 @@
       card.style.transform = `translate(${(W - L.card.w) / 2}px,${L.card.y}px) scale(${cs.toFixed(4)})`;
       goBtn.style.transform = `scale(${tapS.toFixed(4)})`;
       goBtn.style.display = "inline-block";
-      const done = t >= T.tap;
-      goBtn.style.background = done ? C.LIME : ""; goBtn.style.color = done ? C.INK : ""; goBtn.style.borderColor = done ? C.LIME : "";
-      goBtn.textContent = done ? "Booked ✓" : "Yes, go ahead";
+      // Tapped: the button only says it's working. "Booked" appears once the booking is confirmed, in place of the buttons.
+      const confirmed = t >= T.booked;
+      goBtn.textContent = t >= T.tap ? "Booking…" : "Yes, book it";
+      goBtn.style.opacity = t >= T.tap ? "0.75" : "";
+      btns.style.display = confirmed ? "none" : "flex";
+      doneEl.style.display = confirmed ? "flex" : "none";
+      doneEl.style.transform = `scale(${Math.min(popIn(t, T.booked, 0.4, 2), 1.15).toFixed(4)})`;
       asks.words.forEach((w, i) => wordState(w, t, T.asks + i * 0.07, T.s6Out - 0.35 + i * 0.02));
     }
 
