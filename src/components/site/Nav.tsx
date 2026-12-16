@@ -62,7 +62,7 @@ export function Nav() {
       <nav aria-label="Main" className="mx-auto flex h-[72px] max-w-[1240px] items-center gap-6 px-[max(5vw,16px)] xl:px-0">
         <Logo />
 
-        <ul className="hidden items-center gap-0.5 lg:flex xl:ml-4">
+        <ul data-nav="desktop" className="hidden items-center gap-0.5 lg:flex xl:ml-4">
           {links.map((l) => (
             <li key={l.href}>
               <Link
@@ -76,12 +76,13 @@ export function Nav() {
           ))}
         </ul>
 
-        <div className="ml-auto hidden items-center gap-2 lg:flex">
+        <div data-nav="desktop" className="ml-auto hidden items-center gap-2 lg:flex">
           <NavAuth />
         </div>
 
         <button
           type="button"
+          data-nav="toggle"
           className="ml-auto grid size-11 place-items-center rounded-full border-2 border-line bg-white text-ink lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-menu"
@@ -100,6 +101,7 @@ export function Nav() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            data-nav="panel"
             className="h-[calc(100dvh-72px)] overflow-y-auto border-t border-line bg-white px-[max(5vw,16px)] pt-4 pb-10 lg:hidden"
           >
             <ul className="flex flex-col">

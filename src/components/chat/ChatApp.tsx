@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowUp, Check, Copy, FileText, Image as ImageIcon, Loader2, Menu, MessageSquarePlus, MoreHorizontal, Paperclip, Pencil, RotateCw, Square, Trash2, X,
+  ArrowUp, Check, ChevronDown, Copy, FileText, Image as ImageIcon, Loader2, Menu, MessageSquarePlus, MoreHorizontal, Paperclip, Pencil, RotateCw, Square, Trash2, X,
 } from "lucide-react";
 import { nameFor, useAuth } from "@/components/auth/AuthProvider";
 import { Loading, NotConfigured } from "@/components/auth/ui";
@@ -17,6 +17,7 @@ import {
   ACCEPT, ChatError, deleteConversation, listConversations, loadAttachments, loadMessages, MAX_FILE_BYTES, modelName, renameConversation,
   signedUrls, streamReply, toolUses, uploadFile, type Attachment, type ChatMessage, type Conversation, type ToolUse,
 } from "@/lib/chat";
+import { ASK_TIPS } from "@/lib/guide";
 import { readPrefs } from "@/lib/preferences";
 import { supabase } from "@/lib/supabase";
 import { Markdown } from "./Markdown";
@@ -72,11 +73,17 @@ function TestingGate() {
 type Draft = { text: string; model: string | null; tools: ToolUse[]; error: { code: string; message: string } | null; stopped: boolean; streaming: boolean };
 type Pending = { key: string; file: File; status: "uploading" | "ready" | "error"; attachment?: Attachment; error?: string };
 
-const SUGGESTIONS = [
-  "Help me plan a relaxed weekend in Amsterdam",
-  "Explain how compound interest works, simply",
-  "Write a friendly reminder email to a colleague",
-  "Leg in het Nederlands uit wat een API is",
+/*
+ * Starters. Everyday ones only begin a message (the person adds the letter, the message or the topic), so
+ * nothing is sent half-finished; the others send straight away.
+ */
+const SUGGESTIONS: { label: string; fill?: string }[] = [
+  { label: "Explain a letter in plain words", fill: "Can you explain this letter in plain, simple words? Here it is:\n\n" },
+  { label: "Help me write a message to my family", fill: "Help me write a short, warm message to my family about " },
+  { label: "Does this message look like a scam?", fill: "Does this message look like a scam? Please explain what makes you think so. Here it is:\n\n" },
+  { label: "Help me plan a relaxed weekend in Amsterdam" },
+  { label: "Explain how compound interest works, simply" },
+  { label: "Leg in het Nederlands uit wat een API is" },
 ];
 
 function Workspace() {
@@ -422,7 +429,22 @@ function Workspace() {
           aria-live="off"
         >
           <div className="mx-auto w-full max-w-[760px] px-4 pt-6 pb-8 sm:px-6">
-            {!activeId && !messages.length && !draft && <Welcome name={name} onPick={(s) => send(undefined, s)} avatar={avatar} />}
+            {!activeId && !messages.length && !draft && <Welcome
+                name={name}
+                avatar={avatar}
+                onPick={(s) => send(undefined, s)}
+                onStart={(t) => {
+                  setText(t);
+                  requestAnimationFrame(() => {
+                    const el = inputRef.current;
+                    if (!el) return;
+                    el.focus();
+                    el.setSelectionRange(t.length, t.length);
+                    el.style.height = "auto";
+                    el.style.height = Math.min(el.scrollHeight, 220) + "px";
+                  });
+                }}
+              />}
             {loadingMsgs && !messages.length && (
               <div className="grid place-items-center py-24" role="status">
                 <Loader2 className="size-6 animate-spin text-purple" aria-hidden />
@@ -543,7 +565,7 @@ function Workspace() {
 
 /* ================================================================= pieces */
 
-function Welcome({ name, onPick, avatar }: { name: string; onPick: (s: string) => void; avatar: CreatureId }) {
+function Welcome({ name, onPick, onStart, avatar }: { name: string; onPick: (s: string) => void; onStart: (s: string) => void; avatar: CreatureId }) {
   return (
     <div className="flex min-h-[52vh] flex-col items-center justify-center text-center">
       <div className="relative">
@@ -554,13 +576,35 @@ function Welcome({ name, onPick, avatar }: { name: string; onPick: (s: string) =
       <p className="mt-2 text-ink-2">Ask anything, in English or Nederlands. You can attach images, PDFs and text files.</p>
       <ul className="mt-7 grid w-full max-w-[40rem] gap-2 sm:grid-cols-2">
         {SUGGESTIONS.map((s) => (
-          <li key={s}>
-            <button type="button" onClick={() => onPick(s)} className="h-full w-full rounded-2xl border-2 border-line px-4 py-3 text-left text-[0.9375rem] font-semibold transition-[border-color,background-color,translate] hover:-translate-y-0.5 hover:border-lav-3 hover:bg-lav">
-              {s}
+          <li key={s.label}>
+            <button
+              type="button"
+              onClick={() => (s.fill ? onStart(s.fill) : onPick(s.label))}
+              className="h-full w-full rounded-2xl border-2 border-line px-4 py-3 text-left text-[0.9375rem] font-semibold transition-[border-color,background-color,translate] hover:-translate-y-0.5 hover:border-lav-3 hover:bg-lav"
+            >
+              {s.label}
+              {s.fill && <span className="mt-0.5 block text-[0.8125rem] font-normal text-ink-3">Starts the message, you add the details</span>}
             </button>
           </li>
         ))}
       </ul>
+      <details className="group mt-6 w-full max-w-[40rem] rounded-2xl bg-lav text-left">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 font-display text-[0.9375rem] font-semibold [&::-webkit-details-marker]:hidden">
+          New to AI? How to ask MIMO
+          <ChevronDown className="size-4 shrink-0 transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <ul className="space-y-3 px-4 pb-4">
+          {ASK_TIPS.map((t) => (
+            <li key={t.t} className="text-[0.9375rem]">
+              <strong className="font-semibold">{t.t}.</strong> <span className="text-ink-2">{t.d}</span>
+            </li>
+          ))}
+          <li className="text-[0.9375rem]">
+            <strong className="font-semibold">Keep secrets secret.</strong>{" "}
+            <span className="text-ink-2">Never share passwords, PINs or verification codes here.</span>
+          </li>
+        </ul>
+      </details>
     </div>
   );
 }

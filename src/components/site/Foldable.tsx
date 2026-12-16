@@ -55,7 +55,7 @@ function Typing() {
   return (
     <StaggerItem kind="pop" className="flex origin-bottom-left items-end gap-[0.45em]">
       <Creature id="mimo" mood="thinking" crop label="" className="size-[2.1em] shrink-0" />
-      <span className="flex gap-[0.3em] rounded-[1.25em] rounded-bl-[0.35em] bg-white px-[1em] py-[0.85em]" aria-label="MIMO is typing">
+      <span className="flex gap-[0.3em] rounded-[1.25em] rounded-bl-[0.35em] bg-white px-[1em] py-[0.85em]" role="img" aria-label="MIMO is typing">
         {[0, 1, 2].map((i) => (
           <span key={i} className="size-[0.45em] animate-pulse rounded-full bg-purple" style={{ animationDelay: `${i * 180}ms` }} />
         ))}

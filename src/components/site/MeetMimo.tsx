@@ -146,12 +146,13 @@ export function MeetMimo() {
                   <Creature id={who} mood={mood} track label={`${c.name}, the ${PROFILES[who].vibe.toLowerCase()} one`} className="h-auto w-full" />
                 </motion.div>
               </AnimatePresence>
-              <dl className="relative mx-auto -mt-8 max-w-[20rem] rotate-[-3deg] rounded-[28px] bg-white p-5 shadow-[0_18px_40px_-20px_rgb(32_22_51/0.4)] lg:mr-0 lg:-mt-14">
+              <div className="relative mx-auto -mt-8 max-w-[20rem] rotate-[-3deg] rounded-[28px] bg-white p-5 shadow-[0_18px_40px_-20px_rgb(32_22_51/0.4)] lg:mr-0 lg:-mt-14">
                 <p className="mb-3 flex items-center justify-between font-display text-[0.8125rem] font-bold">
                   {c.name} <span className="rounded-full bg-lime px-2.5 py-1 text-[0.6875rem]">ID card</span>
                 </p>
-                {[
-                  ["Personality", p.vibe],
+                <dl>
+                  {[
+                    ["Personality", p.vibe],
                   ["Likes", p.likes],
                   ["Superpower", p.superpower],
                 ].map(([k, v]) => (
@@ -160,7 +161,8 @@ export function MeetMimo() {
                     <dd className="text-right font-semibold">{v}</dd>
                   </div>
                 ))}
-              </dl>
+                </dl>
+              </div>
             </Reveal>
 
             {/* Copy + pickers */}

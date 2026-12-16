@@ -80,7 +80,7 @@ export function Hero() {
               Explore MIMO
             </a>
           </motion.div>
-          <motion.p {...enter(0.42)} className="mt-6 text-[0.95rem] text-ink-3">
+          <motion.p {...enter(0.42)} className="mt-6 text-[0.95rem] text-ink-2">
             Free plan with fair-use limits. No credit card needed.
           </motion.p>
         </motion.div>

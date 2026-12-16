@@ -3,6 +3,7 @@ import { Figtree, Unbounded } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import { Nav } from "@/components/site/Nav";
 import { Footer } from "@/components/site/Footer";
+import { TEXT_SIZE_BOOT } from "@/lib/textSize";
 import "./globals.css";
 
 const display = Unbounded({ variable: "--font-unbounded", subsets: ["latin"], weight: ["500", "600", "700", "800"] });
@@ -28,7 +29,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Applies a saved text size before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SIZE_BOOT }} />
+      </head>
       <body className="min-h-dvh">
         <a
           href="#main"

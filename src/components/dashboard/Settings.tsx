@@ -8,6 +8,7 @@ import { Alert } from "@/components/auth/ui";
 import { useConsent } from "@/components/consent/Consent";
 import { Creature } from "@/components/mascot/Creature";
 import { Button } from "@/components/ui/Button";
+import { TextSizeControl } from "@/components/ui/TextSizeControl";
 import type { Prefs } from "@/lib/preferences";
 import { supabase } from "@/lib/supabase";
 import { Block, DashHeader, Toggle, useAvatar, usePrefs } from "./ui";
@@ -43,6 +44,14 @@ export function Settings() {
       <DashHeader eyebrow="Settings" title="Make it comfortable">
         These are saved to your account, so they follow you to every device you sign in on.
       </DashHeader>
+
+      <Block title="Text size" intro="Bigger text everywhere in MIMO: the website, your account and the chat.">
+        <TextSizeControl onSaved={(err) => setMsg(err ? { tone: "error", text: err } : { tone: "success", text: "Saved to your account." })} />
+        <p className="mt-3 text-[0.9375rem] text-ink-3">
+          Your browser&apos;s own zoom works too (Ctrl and + on a computer, or pinch on a phone).{" "}
+          <Link href="/accessibility/" className="font-semibold text-purple-deep underline underline-offset-4">More about accessibility</Link>
+        </p>
+      </Block>
 
       <Block title="Motion" intro="MIMO moves a lot: pages slide, the crew bounce and blink.">
         <fieldset className="grid gap-3 sm:grid-cols-2" disabled={busy === "motion"}>

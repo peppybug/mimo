@@ -117,6 +117,25 @@ dialog::backdrop {
   }
 }
 /* The same, when someone picks "Reduce motion" in their account settings (set on <html> by Providers). */
+/* Text size (Settings and /accessibility/). Sizes are in rem, so text, spacing and controls grow together. */
+html[data-text="large"] {
+  font-size: 112.5%;
+}
+html[data-text="larger"] {
+  font-size: 125%;
+}
+/* Bigger text needs more room: the main nav switches to its menu button at wider screens. */
+@media (min-width: 64rem) and (max-width: 79.99rem) {
+  html[data-text] [data-nav="desktop"] { display: none; }
+  html[data-text] [data-nav="toggle"] { display: grid; }
+  html[data-text] [data-nav="panel"] { display: block; }
+}
+@media (min-width: 80rem) and (max-width: 89.99rem) {
+  html[data-text="larger"] [data-nav="desktop"] { display: none; }
+  html[data-text="larger"] [data-nav="toggle"] { display: grid; }
+  html[data-text="larger"] [data-nav="panel"] { display: block; }
+}
+
 html[data-motion="reduce"] {
   scroll-behavior: auto;
 }

@@ -175,3 +175,13 @@ Deno.test("engine: a fallback model reserves its own call too", async () => {
   assertEquals(calls, [[0, 0, "mock-echo"], [0, 1, "mock-2"]]);
   assertEquals(r.error, "overloaded");
 });
+
+Deno.test("persona: plain language and credential safety are always in the prompt", () => {
+  const base = { displayName: "Ada", avatar: "mimo", canSeeImages: true, canReadPdf: true, channel: "text" as const };
+  const text = systemPrompt({ ...base, tools: [] });
+  assert(text.includes("Use plain words and short sentences"));
+  assert(text.includes("Never ask for passwords, PINs, one-time or verification codes"));
+  assert(text.includes("say clearly that you can't verify it"));
+  const voice = systemPrompt({ ...base, tools: [], channel: "voice" });
+  assert(voice.includes("Never ask for passwords"));
+});

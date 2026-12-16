@@ -9,6 +9,18 @@ export type Release = { date: string; iso: string; title: string; summary: strin
 
 const ALL: Release[] = [
   {
+    date: "16 December 2026",
+    iso: "2026-12-16",
+    title: "Easier to read, easier to start",
+    summary: "The first accessibility foundations for MIMO Easy, free on every plan.",
+    changes: [
+      { tag: "new", text: "Text size: choose Standard, Large or Larger. It changes the website, your account and the chat, and follows your account to other devices." },
+      { tag: "new", text: "An Accessibility page with the text size control, a plain-language guide to asking MIMO for help, and staying-safe tips." },
+      { tag: "new", text: "In the chat: everyday starters, like explaining a letter or checking whether a message looks like a scam, and a short guide for people new to AI." },
+      { tag: "improved", text: "With bigger text, the menu switches to its compact form sooner so nothing gets squeezed. Also small fixes found by automated accessibility checks." },
+    ],
+  },
+  {
     date: "15 December 2026",
     iso: "2026-12-15",
     title: "MIMO for Good is open for applications",

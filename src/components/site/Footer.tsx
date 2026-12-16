@@ -28,6 +28,7 @@ const columns = [
       { href: "/impact/", label: "MIMO Impact" },
       { href: "/support/", label: "Contact & support" },
       { href: "/support/#faq", label: "FAQ" },
+      { href: "/accessibility/", label: "Accessibility" },
     ],
   },
   {
