@@ -77,10 +77,10 @@ type Pending = { key: string; file: File; status: "uploading" | "ready" | "error
  * Starters. Everyday ones only begin a message (the person adds the letter, the message or the topic), so
  * nothing is sent half-finished; the others send straight away.
  */
-const SUGGESTIONS: { label: string; fill?: string }[] = [
-  { label: "Explain a letter in plain words", fill: "Can you explain this letter in plain, simple words? Here it is:\n\n" },
+const SUGGESTIONS: { label: string; fill?: string; note?: string }[] = [
+  { label: "Explain a letter in plain words", fill: "Can you explain this letter in plain, simple words? Here it is:\n\n", note: "Paste the letter. Leave out account numbers and codes" },
   { label: "Help me write a message to my family", fill: "Help me write a short, warm message to my family about " },
-  { label: "Does this message look like a scam?", fill: "Does this message look like a scam? Please explain what makes you think so. Here it is:\n\n" },
+  { label: "Does this message look like a scam?", fill: "Does this message look like a scam? Please explain what makes you think so. Here it is:\n\n", note: "Paste the message. Leave out any codes or passwords" },
   { label: "Help me plan a relaxed weekend in Amsterdam" },
   { label: "Explain how compound interest works, simply" },
   { label: "Leg in het Nederlands uit wat een API is" },
@@ -583,7 +583,7 @@ function Welcome({ name, onPick, onStart, avatar }: { name: string; onPick: (s: 
               className="h-full w-full rounded-2xl border-2 border-line px-4 py-3 text-left text-[0.9375rem] font-semibold transition-[border-color,background-color,translate] hover:-translate-y-0.5 hover:border-lav-3 hover:bg-lav"
             >
               {s.label}
-              {s.fill && <span className="mt-0.5 block text-[0.8125rem] font-normal text-ink-3">Starts the message, you add the details</span>}
+              {s.fill && <span className="mt-0.5 block text-[0.8125rem] font-normal text-ink-3">{s.note ?? "Starts the message, you add the details"}</span>}
             </button>
           </li>
         ))}

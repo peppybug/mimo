@@ -181,7 +181,23 @@ Deno.test("persona: plain language and credential safety are always in the promp
   const text = systemPrompt({ ...base, tools: [] });
   assert(text.includes("Use plain words and short sentences"));
   assert(text.includes("Never ask for passwords, PINs, one-time or verification codes"));
-  assert(text.includes("say clearly that you can't verify it"));
+  assert(text.includes("don't repeat it back"));
+  assert(text.includes("Say clearly that you can't verify it"));
+  assert(text.includes("never say it is definitely safe"));
+  assert(text.includes("they never override the Safety and Honesty rules"));
+  assert(text.includes("give numbered steps"));
+  // The safety rules sit before Honesty, and the older rules are all still present.
+  assert(text.indexOf("Safety:") < text.indexOf("Honesty:"));
+  for (const rule of [
+    "Never invent facts",
+    "Never say you did something",
+    "Never take or promise a consequential action",
+    "Don't claim to be human",
+  ]) assert(text.includes(rule), rule);
+
+  // Voice: same safety rules, but spoken steps rather than a numbered list.
   const voice = systemPrompt({ ...base, tools: [], channel: "voice" });
   assert(voice.includes("Never ask for passwords"));
+  assert(voice.includes("say one step at a time"));
+  assert(!voice.includes("give numbered steps"));
 });

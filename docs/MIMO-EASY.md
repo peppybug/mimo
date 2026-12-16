@@ -49,7 +49,7 @@ Work happens in two stages:
    - a feedback address;
    - "Coming after launch: MIMO Easy", clearly marked **In planning** ("None of this is available yet").
 4. **Chat first screen:**
-   - Three everyday starters: explain a letter, write to family, check a possible scam. These **fill in the message box** for the person to finish, instead of sending half a question.
+   - Three everyday starters: explain a letter, write to family, check a possible scam. These **fill in the message box** for the person to finish, instead of sending half a question. The letter and scam starters remind people to leave out account numbers, codes and passwords.
    - A collapsible "New to AI? How to ask MIMO" guide (shared text in `src/lib/guide.ts`).
 5. **Persona** (`supabase/functions/_shared/ai/persona.ts`), applied to every model and channel:
    - plain words, short sentences, and a short explanation for any technical term;
@@ -61,7 +61,15 @@ Work happens in two stages:
 
    A unit test covers this (`_tests/engine_test.ts`).
 
-   **Not yet deployed:** deploying the chat function to production needs the owner's go-ahead. It also can't be checked against a real model, because none is connected.
+   **Deployed** on 16 December 2026 as chat function **version 4**, after a pre-deployment review:
+   - The rules are additive. Style requests are stated never to override the Safety and Honesty rules.
+   - Device steps are spoken one at a time on the voice channel, not as a list.
+   - MIMO never says a message is "definitely safe", and doesn't repeat a code back.
+   - Regression suites (all with the mock model, no paid calls) passed: unit 15/15, spend 17/17, chat 19/19, auth 40/40.
+   - The deployed code matches the repository file by file.
+   - The AI settings, tester access, caps, models and secrets are identical before and after.
+
+   The rules haven't been seen by a real model yet, because none is connected.
 6. **Fixes from automated (axe-core) checks:**
    - a `dl` structure on the home page;
    - a typing indicator's label;
